@@ -77,6 +77,9 @@ export function activate(context: vscode.ExtensionContext) {
 	const initialConfig = getRepoScanConfig();
 	if (initialConfig.roots.length === 0) {
 		repoTreeView.message = 'Configure yewindex.repo.roots to start scanning.';
+	} else {
+		// Auto-scan when the view activates, so the tree is useful immediately.
+		void runScan();
 	}
 }
 
