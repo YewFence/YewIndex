@@ -106,6 +106,10 @@ export class RepoTreeDataProvider implements vscode.TreeDataProvider<RepoTreeIte
 		this.rootItems = this.buildItems(next);
 	}
 
+	public getRepos(): ScannedRepo[] {
+		return this.state.repos;
+	}
+
 	public refresh(): void {
 		this.onDidChangeTreeDataEmitter.fire(undefined);
 	}

@@ -2,7 +2,7 @@
   "name": "yewindex",
   "displayName": "YewIndex",
   "description": "Project & Workspace Explorer",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "engines": {
     "vscode": "^1.108.1"
   },
@@ -15,11 +15,15 @@
     "onView:yewindex.workspaceExplorer",
     "onCommand:yewindex.scanRepositories",
     "onCommand:yewindex.refreshRepositories",
+    "onCommand:yewindex.refreshViews",
     "onCommand:yewindex.openRepository",
+    "onCommand:yewindex.addRepoToWorkspace",
     "onCommand:yewindex.scanWorkspaces",
     "onCommand:yewindex.refreshWorkspaces",
     "onCommand:yewindex.previewWorkspace",
-    "onCommand:yewindex.openWorkspace"
+    "onCommand:yewindex.openWorkspace",
+    "onCommand:yewindex.focusRepositoriesView",
+    "onCommand:yewindex.focusWorkspacesView"
   ],
   "contributes": {
     "commands": [
@@ -34,8 +38,18 @@
         "category": "YewIndex"
       },
       {
+        "command": "yewindex.refreshViews",
+        "title": "Refresh Views",
+        "category": "YewIndex"
+      },
+      {
         "command": "yewindex.openRepository",
         "title": "Open Repository",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.addRepoToWorkspace",
+        "title": "Add Repo to Workspace",
         "category": "YewIndex"
       },
       {
@@ -57,10 +71,29 @@
         "command": "yewindex.openWorkspace",
         "title": "Open Workspace",
         "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.focusRepositoriesView",
+        "title": "Focus Repositories View",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.focusWorkspacesView",
+        "title": "Focus Workspaces View",
+        "category": "YewIndex"
       }
     ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "yewindex",
+          "title": "YewIndex",
+          "icon": "resources/yewindex.svg"
+        }
+      ]
+    },
     "views": {
-      "explorer": [
+      "yewindex": [
         {
           "id": "yewindex.repoExplorer",
           "icon": "$(folder-library)",
@@ -75,6 +108,16 @@
     },
     "menus": {
       "view/item/context": [
+        {
+          "command": "yewindex.openRepository",
+          "when": "view == yewindex.repoExplorer && viewItem == yewindex.repo",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.addRepoToWorkspace",
+          "when": "view == yewindex.repoExplorer && viewItem == yewindex.repo",
+          "group": "navigation"
+        },
         {
           "command": "yewindex.openWorkspace",
           "when": "view == yewindex.workspaceExplorer && viewItem == yewindex.workspace",

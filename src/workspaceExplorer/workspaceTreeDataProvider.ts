@@ -109,6 +109,10 @@ export class WorkspaceTreeDataProvider
 		this.rootItems = this.buildItems(next);
 	}
 
+	public getWorkspaces(): ScannedWorkspace[] {
+		return this.state.workspaces;
+	}
+
 	public refresh(): void {
 		this.onDidChangeTreeDataEmitter.fire(undefined);
 	}
