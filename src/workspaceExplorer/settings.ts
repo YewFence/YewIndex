@@ -6,6 +6,8 @@ export type WorkspaceScanConfig = {
 	excludeDirNamesLower: Set<string>;
 };
 
+export type WorkspacePreviewOpenIn = 'active' | 'beside';
+
 const DEFAULT_EXCLUDES = [
 	'.git',
 	'node_modules',
@@ -42,4 +44,13 @@ export function getWorkspaceScanConfig(): WorkspaceScanConfig {
 	);
 
 	return { roots, excludeDirNamesLower };
+}
+
+export function getWorkspacePreviewOpenIn(): WorkspacePreviewOpenIn {
+	const cfg = vscode.workspace.getConfiguration('yewindex');
+	const raw = cfg.get<unknown>('workspace.preview.openIn');
+	if (raw === 'beside') {
+		return 'beside';
+	}
+	return 'active';
 }

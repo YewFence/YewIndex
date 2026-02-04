@@ -128,7 +128,9 @@ export class WorkspacePreviewProvider implements vscode.TextDocumentContentProvi
 export function toWorkspacePreviewUri(workspaceFile: string): vscode.Uri {
 	return vscode.Uri.from({
 		scheme: WORKSPACE_PREVIEW_SCHEME,
-		path: '/preview',
+		// Give the virtual document a .md-ish path so VS Code can infer Markdown,
+		// and so the tab/association feels like a Markdown preview note.
+		path: '/preview.md',
 		query: `path=${encodeURIComponent(workspaceFile)}`,
 	});
 }

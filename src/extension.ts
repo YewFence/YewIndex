@@ -4,7 +4,7 @@ import * as path from 'path';
 import { RepoTreeDataProvider } from './repoExplorer/repoTreeDataProvider';
 import { scanRepositories, type ScannedRepo } from './repoExplorer/repoScanner';
 import { getRepoScanConfig } from './repoExplorer/settings';
-import { getWorkspaceScanConfig } from './workspaceExplorer/settings';
+import { getWorkspacePreviewOpenIn, getWorkspaceScanConfig } from './workspaceExplorer/settings';
 import { scanWorkspaces, type ScannedWorkspace } from './workspaceExplorer/workspaceScanner';
 import { WorkspaceTreeDataProvider } from './workspaceExplorer/workspaceTreeDataProvider';
 import {
@@ -290,6 +290,26 @@ export function activate(context: vscode.ExtensionContext) {
 		}
 		| undefined;
 	const DOUBLE_CLICK_MS = 450;
+	let didWarnPreviewDisabled = false;
+
+	function warnIfPreviewDisabled(): void {
+		if (didWarnPreviewDisabled) {
+			return;
+		}
+		const enabled =
+			vscode.workspace.getConfiguration('workbench.editor').get<boolean>('enablePreview', true) ??
+			true;
+		if (enabled) {
+			return;
+		}
+		didWarnPreviewDisabled = true;
+		output.appendLine(
+			'[workspace-preview] workbench.editor.enablePreview is disabled; VS Code will not reuse/auto-close preview tabs even when we open with preview: true.',
+		);
+		output.appendLine(
+			"[workspace-preview] Tip: Enable it in Settings (Workbench > Editor: Enable Preview) to get 'preview tab' behavior.",
+		);
+	}
 
 	const previewWorkspace = vscode.commands.registerCommand(
 		'yewindex.previewWorkspace',
@@ -297,6 +317,8 @@ export function activate(context: vscode.ExtensionContext) {
 			if (!workspaceFilePath || typeof workspaceFilePath !== 'string') {
 				return;
 			}
+
+			warnIfPreviewDisabled();
 
 			const now = Date.now();
 			if (
@@ -312,9 +334,15 @@ export function activate(context: vscode.ExtensionContext) {
 
 			const previewUri = toWorkspacePreviewUri(workspaceFilePath);
 			const doc = await vscode.workspace.openTextDocument(previewUri);
-			await vscode.window.showTextDocument(doc, {
+			const mdDoc = await vscode.languages.setTextDocumentLanguage(doc, 'markdown');
+
+			const openIn = getWorkspacePreviewOpenIn();
+			const viewColumn =
+				openIn === 'beside' ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active;
+
+			await vscode.window.showTextDocument(mdDoc, {
 				preview: true,
-				viewColumn: vscode.ViewColumn.Beside,
+				viewColumn,
 				preserveFocus: true,
 			});
 		},

@@ -244,6 +244,15 @@
           "items": {
             "type": "string"
           }
+        },
+        "yewindex.workspace.preview.openIn": {
+          "type": "string",
+          "enum": [
+            "active",
+            "beside"
+          ],
+          "default": "active",
+          "description": "Where to open the workspace preview document. 'active' opens in the current editor group (behaves like a normal preview tab). 'beside' opens in a split editor to the side."
         }
       }
     }
