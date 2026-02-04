@@ -13,6 +13,7 @@
   "activationEvents": [
     "onView:yewindex.repoExplorer",
     "onView:yewindex.workspaceExplorer",
+    "onView:yewindex.recentExplorer",
     "onCommand:yewindex.scanRepositories",
     "onCommand:yewindex.refreshRepositories",
     "onCommand:yewindex.refreshViews",
@@ -24,6 +25,9 @@
     "onCommand:yewindex.cancelRefreshWorkspaces",
     "onCommand:yewindex.previewWorkspace",
     "onCommand:yewindex.openWorkspace",
+    "onCommand:yewindex.openRecent",
+    "onCommand:yewindex.removeRecent",
+    "onCommand:yewindex.clearRecents",
     "onCommand:yewindex.focusRepositoriesView",
     "onCommand:yewindex.focusWorkspacesView",
     "onCommand:yewindex.openInTerminal",
@@ -91,6 +95,22 @@
         "category": "YewIndex"
       },
       {
+        "command": "yewindex.openRecent",
+        "title": "Open Recent",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.removeRecent",
+        "title": "Remove from Recents",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.clearRecents",
+        "title": "Clear Recents",
+        "category": "YewIndex",
+        "icon": "$(trash)"
+      },
+      {
         "command": "yewindex.focusRepositoriesView",
         "title": "Focus Repositories View",
         "category": "YewIndex"
@@ -131,6 +151,11 @@
           "id": "yewindex.workspaceExplorer",
           "icon": "$(file-code)",
           "name": "Workspaces"
+        },
+        {
+          "id": "yewindex.recentExplorer",
+          "icon": "$(history)",
+          "name": "Recent"
         }
       ]
     },
@@ -154,6 +179,11 @@
         {
           "command": "yewindex.cancelRefreshWorkspaces",
           "when": "view == yewindex.workspaceExplorer && yewindex.isRefreshingWorkspaces",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.clearRecents",
+          "when": "view == yewindex.recentExplorer",
           "group": "navigation"
         }
       ],
@@ -182,6 +212,26 @@
           "command": "yewindex.openWorkspace",
           "when": "view == yewindex.workspaceExplorer && viewItem == yewindex.workspace",
           "group": "navigation"
+        },
+        {
+          "command": "yewindex.openRecent",
+          "when": "view == yewindex.recentExplorer && viewItem == yewindex.recent",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.openInTerminal",
+          "when": "view == yewindex.recentExplorer && viewItem == yewindex.recent",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.copyPath",
+          "when": "view == yewindex.recentExplorer && viewItem == yewindex.recent",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.removeRecent",
+          "when": "view == yewindex.recentExplorer && viewItem == yewindex.recent",
+          "group": "inline"
         }
       ]
     },
@@ -279,6 +329,13 @@
           "minimum": 150,
           "maximum": 1000,
           "description": "Double-click detection threshold in milliseconds (used for tree item activation)."
+        },
+        "yewindex.recent.maxItems": {
+          "type": "number",
+          "default": 30,
+          "minimum": 1,
+          "maximum": 200,
+          "description": "Maximum number of recent entries to keep (mixed repos and workspaces)."
         }
       }
     }

@@ -12,6 +12,11 @@ import {
 import { scanWorkspaces, type ScannedWorkspace } from './workspaceExplorer/workspaceScanner';
 import { WorkspaceTreeDataProvider } from './workspaceExplorer/workspaceTreeDataProvider';
 import {
+	RecentTreeDataProvider,
+	type RecentEntry,
+	type RecentKind,
+} from './recentExplorer/recentTreeDataProvider';
+import {
 	toWorkspacePreviewUri,
 	WorkspacePreviewProvider,
 	WORKSPACE_PREVIEW_SCHEME,
@@ -23,6 +28,7 @@ export function activate(context: vscode.ExtensionContext) {
 
 	const REPO_CACHE_KEY = 'yewindex.cache.repos.v1';
 	const WORKSPACE_CACHE_KEY = 'yewindex.cache.workspaces.v1';
+	const RECENT_CACHE_KEY = 'yewindex.recents.v1';
 	const CACHE_VERSION = 1;
 
 	function asObject(value: unknown): Record<string, unknown> | undefined {
@@ -38,6 +44,32 @@ export function activate(context: vscode.ExtensionContext) {
 
 	function asNumber(value: unknown): number | undefined {
 		return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+	}
+
+	function asRecentKind(value: unknown): RecentKind | undefined {
+		return value === 'repo' || value === 'workspace' ? value : undefined;
+	}
+
+	function sanitizeRecentArray(value: unknown): RecentEntry[] {
+		if (!Array.isArray(value)) {
+			return [];
+		}
+		const out: RecentEntry[] = [];
+		for (const item of value) {
+			const obj = asObject(item);
+			if (!obj) {
+				continue;
+			}
+			const kind = asRecentKind(obj.kind);
+			const fsPath = asString(obj.fsPath);
+			const displayName = asString(obj.displayName);
+			const lastOpenedAt = asNumber(obj.lastOpenedAt);
+			if (!kind || !fsPath || !displayName || !lastOpenedAt) {
+				continue;
+			}
+			out.push({ kind, fsPath, displayName, lastOpenedAt });
+		}
+		return out;
 	}
 
 	function repoConfigSignature(config: { roots: string[]; showNested: boolean; excludeDirNamesLower: Set<string> }): string {
@@ -166,6 +198,79 @@ export function activate(context: vscode.ExtensionContext) {
 		return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
 	}
 
+	function getRecentMaxItems(): number {
+		const cfg = vscode.workspace.getConfiguration('yewindex');
+		const raw = cfg.get<unknown>('recent.maxItems');
+		if (typeof raw === 'number' && Number.isFinite(raw)) {
+			const n = Math.floor(raw);
+			if (n >= 1 && n <= 200) {
+				return n;
+			}
+		}
+		return 30;
+	}
+
+	function loadRecents(): RecentEntry[] {
+		const raw = context.globalState.get<unknown>(RECENT_CACHE_KEY);
+		const obj = asObject(raw);
+		if (!obj) {
+			return [];
+		}
+		if (asNumber(obj.version) !== CACHE_VERSION) {
+			return [];
+		}
+		const data = asObject(obj.data);
+		if (!data) {
+			return [];
+		}
+		const entries = sanitizeRecentArray(data.entries);
+		entries.sort((a, b) => b.lastOpenedAt - a.lastOpenedAt);
+		return entries;
+	}
+
+	async function saveRecents(entries: RecentEntry[]): Promise<void> {
+		await context.globalState.update(RECENT_CACHE_KEY, {
+			version: CACHE_VERSION,
+			updatedAt: Date.now(),
+			data: { entries },
+		});
+	}
+
+	function toDisplayName(kind: RecentKind, fsPath: string): string {
+		const base = path.basename(fsPath);
+		if (kind === 'workspace') {
+			if (base.toLowerCase().endsWith('.code-workspace')) {
+				return base.slice(0, -'.code-workspace'.length) || base;
+			}
+			return base || fsPath;
+		}
+		return base || fsPath;
+	}
+
+	async function recordRecent(kind: RecentKind, fsPath: string): Promise<void> {
+		if (!fsPath) {
+			return;
+		}
+		const now = Date.now();
+		const norm = normalizeFsPath(fsPath);
+		const maxItems = getRecentMaxItems();
+		const current = recentTree.getEntries();
+		const kept = current.filter((e) => normalizeFsPath(e.fsPath) !== norm);
+		const next: RecentEntry[] = [
+			{
+				kind,
+				fsPath,
+				displayName: toDisplayName(kind, fsPath),
+				lastOpenedAt: now,
+			},
+			...kept,
+		].slice(0, maxItems);
+		recentTree.setEntries(next);
+		recentTreeView.message = next.length === 0 ? 'No recent entries yet.' : undefined;
+		recentTree.refresh();
+		await saveRecents(next);
+	}
+
 	async function toTerminalCwd(p: string): Promise<string> {
 		try {
 			const stat = await vscode.workspace.fs.stat(vscode.Uri.file(p));
@@ -189,6 +294,12 @@ export function activate(context: vscode.ExtensionContext) {
 		treeDataProvider: workspaceTree,
 	});
 	context.subscriptions.push(workspaceTreeView);
+
+	const recentTree = new RecentTreeDataProvider();
+	const recentTreeView = vscode.window.createTreeView('yewindex.recentExplorer', {
+		treeDataProvider: recentTree,
+	});
+	context.subscriptions.push(recentTreeView);
 
 	void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingRepos', false);
 	void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', false);
@@ -235,6 +346,8 @@ export function activate(context: vscode.ExtensionContext) {
 			if (!repoPath) {
 				return;
 			}
+
+			await recordRecent('repo', repoPath);
 
 			await vscode.commands.executeCommand(
 				'vscode.openFolder',
@@ -332,6 +445,8 @@ export function activate(context: vscode.ExtensionContext) {
 				return;
 			}
 
+			await recordRecent('workspace', workspaceFilePath);
+
 			await vscode.commands.executeCommand(
 				'vscode.openFolder',
 				vscode.Uri.file(workspaceFilePath),
@@ -339,6 +454,58 @@ export function activate(context: vscode.ExtensionContext) {
 			);
 		},
 	);
+
+	const openRecent = vscode.commands.registerCommand(
+		'yewindex.openRecent',
+		async (arg: unknown) => {
+			const obj = asObject(arg);
+			const kind = asRecentKind(obj?.kind);
+			const fsPath = asString(obj?.fsPath);
+			if (!kind || !fsPath) {
+				return;
+			}
+			const uri = vscode.Uri.file(fsPath);
+			try {
+				await vscode.workspace.fs.stat(uri);
+			} catch {
+				const action = await vscode.window.showWarningMessage(
+					'Recent item no longer exists on disk.',
+					'Remove from Recents',
+				);
+				if (action === 'Remove from Recents') {
+					await vscode.commands.executeCommand('yewindex.removeRecent', { kind, fsPath });
+				}
+				return;
+			}
+
+			await recordRecent(kind, fsPath);
+			await vscode.commands.executeCommand('vscode.openFolder', uri, { forceNewWindow: true });
+		},
+	);
+
+	const removeRecent = vscode.commands.registerCommand(
+		'yewindex.removeRecent',
+		async (arg: unknown) => {
+			const obj = asObject(arg);
+			const fsPath = asString(obj?.fsPath);
+			if (!fsPath) {
+				return;
+			}
+			const norm = normalizeFsPath(fsPath);
+			const next = recentTree.getEntries().filter((e) => normalizeFsPath(e.fsPath) !== norm);
+			recentTree.setEntries(next);
+			recentTreeView.message = next.length === 0 ? 'No recent entries yet.' : undefined;
+			recentTree.refresh();
+			await saveRecents(next);
+		},
+	);
+
+	const clearRecents = vscode.commands.registerCommand('yewindex.clearRecents', async () => {
+		recentTree.setEntries([]);
+		recentTreeView.message = 'No recent entries yet.';
+		recentTree.refresh();
+		await saveRecents([]);
+	});
 
 	let didWarnPreviewDisabled = false;
 
@@ -711,6 +878,9 @@ export function activate(context: vscode.ExtensionContext) {
 		openWorkspace,
 		previewWorkspace,
 		activateWorkspaceItem,
+		openRecent,
+		removeRecent,
+		clearRecents,
 		refreshViews,
 		addRepoToWorkspace,
 		focusRepositoriesView,
@@ -724,6 +894,28 @@ export function activate(context: vscode.ExtensionContext) {
 		refreshWorkspacesCommand,
 		cancelRefreshWorkspacesCommand,
 	);
+
+	// Load recent entries early so the view is useful immediately.
+	recentTree.setEntries(loadRecents());
+	recentTreeView.message = recentTree.getEntries().length === 0 ? 'No recent entries yet.' : undefined;
+	recentTree.refresh();
+
+	// Record the current window's project/workspace once the extension is activated.
+	// This makes "Recent" useful even if the item wasn't opened via YewIndex.
+	void (async () => {
+		try {
+			if (vscode.workspace.workspaceFile) {
+				await recordRecent('workspace', vscode.workspace.workspaceFile.fsPath);
+				return;
+			}
+			const first = vscode.workspace.workspaceFolders?.[0];
+			if (first) {
+				await recordRecent('repo', first.uri.fsPath);
+			}
+		} catch (e) {
+			output.appendLine(`[recent] failed to record active window: ${String(e)}`);
+		}
+	})();
 
 	// Light auto-load: build initial view state without scanning.
 	const initialConfig = getRepoScanConfig();
