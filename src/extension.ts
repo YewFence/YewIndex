@@ -2,10 +2,10 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 
 import { RepoTreeDataProvider } from './repoExplorer/repoTreeDataProvider';
-import { scanRepositories } from './repoExplorer/repoScanner';
+import { scanRepositories, type ScannedRepo } from './repoExplorer/repoScanner';
 import { getRepoScanConfig } from './repoExplorer/settings';
 import { getWorkspaceScanConfig } from './workspaceExplorer/settings';
-import { scanWorkspaces } from './workspaceExplorer/workspaceScanner';
+import { scanWorkspaces, type ScannedWorkspace } from './workspaceExplorer/workspaceScanner';
 import { WorkspaceTreeDataProvider } from './workspaceExplorer/workspaceTreeDataProvider';
 import {
 	toWorkspacePreviewUri,
@@ -16,6 +16,136 @@ import {
 export function activate(context: vscode.ExtensionContext) {
 	const output = vscode.window.createOutputChannel('YewIndex');
 	context.subscriptions.push(output);
+
+	const REPO_CACHE_KEY = 'yewindex.cache.repos.v1';
+	const WORKSPACE_CACHE_KEY = 'yewindex.cache.workspaces.v1';
+	const CACHE_VERSION = 1;
+
+	function asObject(value: unknown): Record<string, unknown> | undefined {
+		if (!value || typeof value !== 'object' || Array.isArray(value)) {
+			return undefined;
+		}
+		return value as Record<string, unknown>;
+	}
+
+	function asString(value: unknown): string | undefined {
+		return typeof value === 'string' ? value : undefined;
+	}
+
+	function asNumber(value: unknown): number | undefined {
+		return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+	}
+
+	function repoConfigSignature(config: { roots: string[]; showNested: boolean; excludeDirNamesLower: Set<string> }): string {
+		const roots = [...config.roots].map((r) => r.trim()).filter((r) => r.length > 0).sort();
+		const exclude = Array.from(config.excludeDirNamesLower).sort();
+		return JSON.stringify({ roots, showNested: config.showNested, exclude });
+	}
+
+	function workspaceConfigSignature(config: { roots: string[]; excludeDirNamesLower: Set<string> }): string {
+		const roots = [...config.roots].map((r) => r.trim()).filter((r) => r.length > 0).sort();
+		const exclude = Array.from(config.excludeDirNamesLower).sort();
+		return JSON.stringify({ roots, exclude });
+	}
+
+	function sanitizeRepoArray(value: unknown): ScannedRepo[] {
+		if (!Array.isArray(value)) {
+			return [];
+		}
+		const out: ScannedRepo[] = [];
+		for (const item of value) {
+			const obj = asObject(item);
+			if (!obj) {
+				continue;
+			}
+			const repoRoot = asString(obj.repoRoot);
+			const scanRoot = asString(obj.scanRoot);
+			const displayName = asString(obj.displayName);
+			if (!repoRoot || !scanRoot || !displayName) {
+				continue;
+			}
+			const gitDir = asString(obj.gitDir);
+			out.push({ repoRoot, scanRoot, displayName, gitDir });
+		}
+		return out;
+	}
+
+	function sanitizeWorkspaceArray(value: unknown): ScannedWorkspace[] {
+		if (!Array.isArray(value)) {
+			return [];
+		}
+		const out: ScannedWorkspace[] = [];
+		for (const item of value) {
+			const obj = asObject(item);
+			if (!obj) {
+				continue;
+			}
+			const workspaceFile = asString(obj.workspaceFile);
+			const scanRoot = asString(obj.scanRoot);
+			const displayName = asString(obj.displayName);
+			if (!workspaceFile || !scanRoot || !displayName) {
+				continue;
+			}
+			out.push({ workspaceFile, scanRoot, displayName });
+		}
+		return out;
+	}
+
+	function loadCachedRepos(signature: string): ScannedRepo[] | undefined {
+		const raw = context.globalState.get<unknown>(REPO_CACHE_KEY);
+		const obj = asObject(raw);
+		if (!obj) {
+			return undefined;
+		}
+		if (asNumber(obj.version) !== CACHE_VERSION) {
+			return undefined;
+		}
+		if (asString(obj.signature) !== signature) {
+			return undefined;
+		}
+		const data = asObject(obj.data);
+		if (!data) {
+			return undefined;
+		}
+		return sanitizeRepoArray(data.repos);
+	}
+
+	async function saveCachedRepos(signature: string, repos: ScannedRepo[]): Promise<void> {
+		await context.globalState.update(REPO_CACHE_KEY, {
+			version: CACHE_VERSION,
+			signature,
+			updatedAt: Date.now(),
+			data: { repos },
+		});
+	}
+
+	function loadCachedWorkspaces(signature: string): ScannedWorkspace[] | undefined {
+		const raw = context.globalState.get<unknown>(WORKSPACE_CACHE_KEY);
+		const obj = asObject(raw);
+		if (!obj) {
+			return undefined;
+		}
+		if (asNumber(obj.version) !== CACHE_VERSION) {
+			return undefined;
+		}
+		if (asString(obj.signature) !== signature) {
+			return undefined;
+		}
+		const data = asObject(obj.data);
+		if (!data) {
+			return undefined;
+		}
+		return sanitizeWorkspaceArray(data.workspaces);
+	}
+
+	async function saveCachedWorkspaces(signature: string, workspaces: ScannedWorkspace[]): Promise<void> {
+		await context.globalState.update(WORKSPACE_CACHE_KEY, {
+			version: CACHE_VERSION,
+			signature,
+			updatedAt: Date.now(),
+			data: { workspaces },
+		});
+	}
 
 	function extractFsPath(arg: unknown): string {
 		if (typeof arg === 'string') {
@@ -55,6 +185,9 @@ export function activate(context: vscode.ExtensionContext) {
 		treeDataProvider: workspaceTree,
 	});
 	context.subscriptions.push(workspaceTreeView);
+
+	void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingRepos', false);
+	void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', false);
 
 	const workspacePreviewProvider = new WorkspacePreviewProvider();
 	context.subscriptions.push(
@@ -188,8 +321,8 @@ export function activate(context: vscode.ExtensionContext) {
 	);
 
 	const refreshViews = vscode.commands.registerCommand('yewindex.refreshViews', async () => {
-		await runScan();
-		await runWorkspaceScan();
+		await runScan('manual');
+		await runWorkspaceScan('manual');
 	});
 
 	const addRepoToWorkspace = vscode.commands.registerCommand(
@@ -298,42 +431,87 @@ export function activate(context: vscode.ExtensionContext) {
 		void vscode.window.setStatusBarMessage('YewIndex: Copied path to clipboard', 1500);
 	});
 
-	async function runScan() {
+	let repoScanCts: vscode.CancellationTokenSource | undefined;
+	async function runScan(origin: 'auto' | 'manual') {
 		const config = getRepoScanConfig();
 		if (config.roots.length === 0) {
+			repoScanCts?.cancel();
+			repoScanCts?.dispose();
+			repoScanCts = undefined;
+			void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingRepos', false);
 			repoTree.setState({ roots: [], repos: [] });
 			repoTreeView.message = 'Configure yewindex.repo.roots to start scanning.';
 			repoTree.refresh();
 			return;
 		}
 
-		repoTreeView.message = 'Scanning repositories...';
+		const signature = repoConfigSignature(config);
+		if (origin === 'auto') {
+			const cached = loadCachedRepos(signature);
+			if (cached) {
+				repoTree.setState({ roots: config.roots, repos: cached });
+				repoTree.refresh();
+			}
+		}
+
+		repoScanCts?.cancel();
+		repoScanCts?.dispose();
+		repoScanCts = new vscode.CancellationTokenSource();
+		const cts = repoScanCts;
+		void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingRepos', true);
+		// Use native view progress (blue bar) instead of injecting a tree item message.
+		repoTreeView.message = undefined;
 		const startedAt = Date.now();
 
 		const repos = await vscode.window.withProgress(
 			{
-				location: vscode.ProgressLocation.Window,
+				location: { viewId: 'yewindex.repoExplorer' },
 				title: 'YewIndex',
 				cancellable: true,
 			},
 			async (progress, token) => {
-				progress.report({ message: 'Scanning...' });
-				return await scanRepositories(config, output, token, progress);
+				const d = token.onCancellationRequested(() => cts.cancel());
+				try {
+					progress.report({ message: 'Scanning repositories...' });
+					return await scanRepositories(config, output, cts.token, progress);
+				} finally {
+					d.dispose();
+				}
 			},
 		);
+
+		if (repoScanCts !== cts) {
+			// A newer refresh superseded this one.
+			return;
+		}
+
+		if (cts.token.isCancellationRequested) {
+			output.appendLine('[repo] refresh cancelled (keeping previous results)');
+			repoTreeView.message = undefined;
+			repoTree.refresh();
+			void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingRepos', false);
+			return;
+		}
 
 		repoTree.setState({ roots: config.roots, repos });
 		repoTreeView.message = repos.length === 0 ? 'No repositories found.' : undefined;
 		repoTree.refresh();
+		void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingRepos', false);
+		await saveCachedRepos(signature, repos);
 
 		output.appendLine(
 			`[repo] scan finished: ${repos.length} repos, ${Date.now() - startedAt}ms`,
 		);
 	}
 
-	async function runWorkspaceScan() {
+	let workspaceScanCts: vscode.CancellationTokenSource | undefined;
+	async function runWorkspaceScan(origin: 'auto' | 'manual') {
 		const config = getWorkspaceScanConfig();
 		if (config.roots.length === 0) {
+			workspaceScanCts?.cancel();
+			workspaceScanCts?.dispose();
+			workspaceScanCts = undefined;
+			void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', false);
 			workspaceTree.setState({ roots: [], workspaces: [] });
 			workspaceTreeView.message =
 				'Configure yewindex.workspace.roots to start scanning workspaces.';
@@ -341,25 +519,58 @@ export function activate(context: vscode.ExtensionContext) {
 			return;
 		}
 
-		workspaceTreeView.message = 'Scanning workspaces...';
+		const signature = workspaceConfigSignature(config);
+		if (origin === 'auto') {
+			const cached = loadCachedWorkspaces(signature);
+			if (cached) {
+				workspaceTree.setState({ roots: config.roots, workspaces: cached });
+				workspaceTree.refresh();
+			}
+		}
+
+		workspaceScanCts?.cancel();
+		workspaceScanCts?.dispose();
+		workspaceScanCts = new vscode.CancellationTokenSource();
+		const cts = workspaceScanCts;
+		void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', true);
+		workspaceTreeView.message = undefined;
 		const startedAt = Date.now();
 
 		const workspaces = await vscode.window.withProgress(
 			{
-				location: vscode.ProgressLocation.Window,
+				location: { viewId: 'yewindex.workspaceExplorer' },
 				title: 'YewIndex',
 				cancellable: true,
 			},
 			async (progress, token) => {
-				progress.report({ message: 'Scanning workspaces...' });
-				return await scanWorkspaces(config, output, token, progress);
+				const d = token.onCancellationRequested(() => cts.cancel());
+				try {
+					progress.report({ message: 'Scanning workspaces...' });
+					return await scanWorkspaces(config, output, cts.token, progress);
+				} finally {
+					d.dispose();
+				}
 			},
 		);
+
+		if (workspaceScanCts !== cts) {
+			return;
+		}
+
+		if (cts.token.isCancellationRequested) {
+			output.appendLine('[workspace] refresh cancelled (keeping previous results)');
+			workspaceTreeView.message = undefined;
+			workspaceTree.refresh();
+			void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', false);
+			return;
+		}
 
 		workspaceTree.setState({ roots: config.roots, workspaces });
 		workspaceTreeView.message =
 			workspaces.length === 0 ? 'No workspaces found.' : undefined;
 		workspaceTree.refresh();
+		void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', false);
+		await saveCachedWorkspaces(signature, workspaces);
 
 		output.appendLine(
 			`[workspace] scan finished: ${workspaces.length} workspaces, ${
@@ -370,20 +581,32 @@ export function activate(context: vscode.ExtensionContext) {
 
 	const scanCommand = vscode.commands.registerCommand(
 		'yewindex.scanRepositories',
-		runScan,
+		async () => await runScan('manual'),
 	);
 	const refreshCommand = vscode.commands.registerCommand(
 		'yewindex.refreshRepositories',
-		runScan,
+		async () => await runScan('manual'),
+	);
+	const cancelRefreshCommand = vscode.commands.registerCommand(
+		'yewindex.cancelRefreshRepositories',
+		() => {
+			repoScanCts?.cancel();
+		},
 	);
 
 	const scanWorkspacesCommand = vscode.commands.registerCommand(
 		'yewindex.scanWorkspaces',
-		runWorkspaceScan,
+		async () => await runWorkspaceScan('manual'),
 	);
 	const refreshWorkspacesCommand = vscode.commands.registerCommand(
 		'yewindex.refreshWorkspaces',
-		runWorkspaceScan,
+		async () => await runWorkspaceScan('manual'),
+	);
+	const cancelRefreshWorkspacesCommand = vscode.commands.registerCommand(
+		'yewindex.cancelRefreshWorkspaces',
+		() => {
+			workspaceScanCts?.cancel();
+		},
 	);
 
 	context.subscriptions.push(
@@ -398,8 +621,10 @@ export function activate(context: vscode.ExtensionContext) {
 		copyPath,
 		scanCommand,
 		refreshCommand,
+		cancelRefreshCommand,
 		scanWorkspacesCommand,
 		refreshWorkspacesCommand,
+		cancelRefreshWorkspacesCommand,
 	);
 
 	// Light auto-load: build initial view state without scanning.
@@ -407,8 +632,8 @@ export function activate(context: vscode.ExtensionContext) {
 	if (initialConfig.roots.length === 0) {
 		repoTreeView.message = 'Configure yewindex.repo.roots to start scanning.';
 	} else {
-		// Auto-scan when the view activates, so the tree is useful immediately.
-		void runScan();
+		// Optimistic load: show cached results immediately, then refresh in background.
+		void runScan('auto');
 	}
 
 	const initialWorkspaceConfig = getWorkspaceScanConfig();
@@ -416,7 +641,7 @@ export function activate(context: vscode.ExtensionContext) {
 		workspaceTreeView.message =
 			'Configure yewindex.workspace.roots to start scanning workspaces.';
 	} else {
-		void runWorkspaceScan();
+		void runWorkspaceScan('auto');
 	}
 }
 

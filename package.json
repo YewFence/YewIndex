@@ -16,10 +16,12 @@
     "onCommand:yewindex.scanRepositories",
     "onCommand:yewindex.refreshRepositories",
     "onCommand:yewindex.refreshViews",
+    "onCommand:yewindex.cancelRefreshRepositories",
     "onCommand:yewindex.openRepository",
     "onCommand:yewindex.addRepoToWorkspace",
     "onCommand:yewindex.scanWorkspaces",
     "onCommand:yewindex.refreshWorkspaces",
+    "onCommand:yewindex.cancelRefreshWorkspaces",
     "onCommand:yewindex.previewWorkspace",
     "onCommand:yewindex.openWorkspace",
     "onCommand:yewindex.focusRepositoriesView",
@@ -37,7 +39,14 @@
       {
         "command": "yewindex.refreshRepositories",
         "title": "Refresh Repositories",
-        "category": "YewIndex"
+        "category": "YewIndex",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "yewindex.cancelRefreshRepositories",
+        "title": "Cancel Repositories Refresh",
+        "category": "YewIndex",
+        "icon": "$(sync~spin)"
       },
       {
         "command": "yewindex.refreshViews",
@@ -62,7 +71,14 @@
       {
         "command": "yewindex.refreshWorkspaces",
         "title": "Refresh Workspaces",
-        "category": "YewIndex"
+        "category": "YewIndex",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "yewindex.cancelRefreshWorkspaces",
+        "title": "Cancel Workspaces Refresh",
+        "category": "YewIndex",
+        "icon": "$(sync~spin)"
       },
       {
         "command": "yewindex.previewWorkspace",
@@ -119,6 +135,28 @@
       ]
     },
     "menus": {
+      "view/title": [
+        {
+          "command": "yewindex.refreshRepositories",
+          "when": "view == yewindex.repoExplorer && !yewindex.isRefreshingRepos",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.cancelRefreshRepositories",
+          "when": "view == yewindex.repoExplorer && yewindex.isRefreshingRepos",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.refreshWorkspaces",
+          "when": "view == yewindex.workspaceExplorer && !yewindex.isRefreshingWorkspaces",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.cancelRefreshWorkspaces",
+          "when": "view == yewindex.workspaceExplorer && yewindex.isRefreshingWorkspaces",
+          "group": "navigation"
+        }
+      ],
       "view/item/context": [
         {
           "command": "yewindex.openRepository",
