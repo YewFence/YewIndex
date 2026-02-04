@@ -190,8 +190,8 @@ export class WorkspaceTreeDataProvider
 				fsPath: ws.workspaceFile,
 				resourceUri: vscode.Uri.file(ws.workspaceFile),
 				command: {
-					command: 'yewindex.previewWorkspace',
-					title: 'Preview Workspace',
+					command: 'yewindex.activateWorkspaceItem',
+					title: 'Activate Workspace',
 					arguments: [ws.workspaceFile],
 				},
 				contextValue: 'yewindex.workspace',

@@ -3,8 +3,12 @@ import * as path from 'path';
 
 import { RepoTreeDataProvider } from './repoExplorer/repoTreeDataProvider';
 import { scanRepositories, type ScannedRepo } from './repoExplorer/repoScanner';
-import { getRepoScanConfig } from './repoExplorer/settings';
-import { getWorkspacePreviewOpenIn, getWorkspaceScanConfig } from './workspaceExplorer/settings';
+import { getRepoItemActivation, getRepoScanConfig } from './repoExplorer/settings';
+import {
+	getWorkspaceItemActivation,
+	getWorkspacePreviewOpenIn,
+	getWorkspaceScanConfig,
+} from './workspaceExplorer/settings';
 import { scanWorkspaces, type ScannedWorkspace } from './workspaceExplorer/workspaceScanner';
 import { WorkspaceTreeDataProvider } from './workspaceExplorer/workspaceTreeDataProvider';
 import {
@@ -240,6 +244,59 @@ export function activate(context: vscode.ExtensionContext) {
 		},
 	);
 
+	let lastTreeActivationClick:
+		| {
+			key: string;
+			at: number;
+		}
+		| undefined;
+
+	function getDoubleClickMs(): number {
+		const cfg = vscode.workspace.getConfiguration('yewindex');
+		const raw = cfg.get<unknown>('interaction.doubleClickMs');
+		if (typeof raw === 'number' && Number.isFinite(raw)) {
+			const ms = Math.floor(raw);
+			if (ms >= 150 && ms <= 1000) {
+				return ms;
+			}
+		}
+		return 450;
+	}
+
+	function isDoubleClick(key: string): boolean {
+		const now = Date.now();
+		const ms = getDoubleClickMs();
+		if (lastTreeActivationClick && lastTreeActivationClick.key === key) {
+			if (now - lastTreeActivationClick.at <= ms) {
+				lastTreeActivationClick = undefined;
+				return true;
+			}
+		}
+		lastTreeActivationClick = { key, at: now };
+		return false;
+	}
+
+	const activateRepositoryItem = vscode.commands.registerCommand(
+		'yewindex.activateRepositoryItem',
+		async (repoArg: unknown) => {
+			const repoPath = extractFsPath(repoArg);
+			if (!repoPath) {
+				await vscode.commands.executeCommand('yewindex.openRepository');
+				return;
+			}
+
+			const activation = getRepoItemActivation();
+			if (activation === 'doubleClick') {
+				const key = `repo:${normalizeFsPath(repoPath)}`;
+				if (!isDoubleClick(key)) {
+					return;
+				}
+			}
+
+			await vscode.commands.executeCommand('yewindex.openRepository', repoPath);
+		},
+	);
+
 	const openWorkspace = vscode.commands.registerCommand(
 		'yewindex.openWorkspace',
 		async (workspaceArg: unknown) => {
@@ -283,13 +340,6 @@ export function activate(context: vscode.ExtensionContext) {
 		},
 	);
 
-	let lastWorkspacePreviewClick:
-		| {
-			file: string;
-			at: number;
-		}
-		| undefined;
-	const DOUBLE_CLICK_MS = 450;
 	let didWarnPreviewDisabled = false;
 
 	function warnIfPreviewDisabled(): void {
@@ -320,18 +370,6 @@ export function activate(context: vscode.ExtensionContext) {
 
 			warnIfPreviewDisabled();
 
-			const now = Date.now();
-			if (
-				lastWorkspacePreviewClick &&
-				lastWorkspacePreviewClick.file === workspaceFilePath &&
-				now - lastWorkspacePreviewClick.at <= DOUBLE_CLICK_MS
-			) {
-				lastWorkspacePreviewClick = undefined;
-				await vscode.commands.executeCommand('yewindex.openWorkspace', workspaceFilePath);
-				return;
-			}
-			lastWorkspacePreviewClick = { file: workspaceFilePath, at: now };
-
 			const previewUri = toWorkspacePreviewUri(workspaceFilePath);
 			const doc = await vscode.workspace.openTextDocument(previewUri);
 			const mdDoc = await vscode.languages.setTextDocumentLanguage(doc, 'markdown');
@@ -345,6 +383,36 @@ export function activate(context: vscode.ExtensionContext) {
 				viewColumn,
 				preserveFocus: true,
 			});
+		},
+	);
+
+	const activateWorkspaceItem = vscode.commands.registerCommand(
+		'yewindex.activateWorkspaceItem',
+		async (workspaceArg: unknown) => {
+			const workspaceFilePath = extractFsPath(workspaceArg);
+			if (!workspaceFilePath) {
+				await vscode.commands.executeCommand('yewindex.openWorkspace');
+				return;
+			}
+
+			const activation = getWorkspaceItemActivation();
+			if (activation === 'open') {
+				await vscode.commands.executeCommand('yewindex.openWorkspace', workspaceFilePath);
+				return;
+			}
+
+			const key = `workspace:${normalizeFsPath(workspaceFilePath)}`;
+			const doubleClick = isDoubleClick(key);
+			if (activation === 'previewOnly') {
+				await vscode.commands.executeCommand('yewindex.previewWorkspace', workspaceFilePath);
+				return;
+			}
+
+			if (doubleClick) {
+				await vscode.commands.executeCommand('yewindex.openWorkspace', workspaceFilePath);
+				return;
+			}
+			await vscode.commands.executeCommand('yewindex.previewWorkspace', workspaceFilePath);
 		},
 	);
 
@@ -639,8 +707,10 @@ export function activate(context: vscode.ExtensionContext) {
 
 	context.subscriptions.push(
 		openRepository,
+		activateRepositoryItem,
 		openWorkspace,
 		previewWorkspace,
+		activateWorkspaceItem,
 		refreshViews,
 		addRepoToWorkspace,
 		focusRepositoriesView,

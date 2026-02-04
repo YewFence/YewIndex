@@ -8,6 +8,8 @@ export type WorkspaceScanConfig = {
 
 export type WorkspacePreviewOpenIn = 'active' | 'beside';
 
+export type WorkspaceItemActivation = 'preview' | 'open' | 'previewOnly';
+
 const DEFAULT_EXCLUDES = [
 	'.git',
 	'node_modules',
@@ -53,4 +55,16 @@ export function getWorkspacePreviewOpenIn(): WorkspacePreviewOpenIn {
 		return 'beside';
 	}
 	return 'active';
+}
+
+export function getWorkspaceItemActivation(): WorkspaceItemActivation {
+	const cfg = vscode.workspace.getConfiguration('yewindex');
+	const raw = cfg.get<unknown>('workspace.itemActivation');
+	if (raw === 'open') {
+		return 'open';
+	}
+	if (raw === 'previewOnly') {
+		return 'previewOnly';
+	}
+	return 'preview';
 }

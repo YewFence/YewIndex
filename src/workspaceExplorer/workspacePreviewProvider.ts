@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 
 import { buildWorkspacePreviewModel } from './workspaceParser';
+import { getWorkspaceItemActivation } from './settings';
 
 export const WORKSPACE_PREVIEW_SCHEME = 'yewindex-workspace-preview';
 
@@ -119,7 +120,14 @@ export class WorkspacePreviewProvider implements vscode.TextDocumentContentProvi
 		lines.push('');
 		lines.push('---');
 		lines.push('');
-		lines.push('Tip: double-click the item in the tree to open this workspace.');
+		const activation = getWorkspaceItemActivation();
+		if (activation === 'open') {
+			lines.push('Tip: click the item in the tree to open this workspace.');
+		} else if (activation === 'previewOnly') {
+			lines.push('Tip: use the tree item context menu to open this workspace.');
+		} else {
+			lines.push('Tip: click the item in the tree to preview; double-click to open.');
+		}
 
 		return lines.join('\n');
 	}

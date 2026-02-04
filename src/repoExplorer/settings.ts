@@ -7,6 +7,8 @@ export type RepoScanConfig = {
 	showNested: boolean;
 };
 
+export type RepoItemActivation = 'singleClick' | 'doubleClick';
+
 const DEFAULT_EXCLUDES = [
 	'.git',
 	'node_modules',
@@ -46,4 +48,10 @@ export function getRepoScanConfig(): RepoScanConfig {
 	const showNested = cfg.get<boolean>('repo.showNested', false) ?? false;
 
 	return { roots, excludeDirNamesLower, showNested };
+}
+
+export function getRepoItemActivation(): RepoItemActivation {
+	const cfg = vscode.workspace.getConfiguration('yewindex');
+	const raw = cfg.get<unknown>('repo.itemActivation');
+	return raw === 'doubleClick' ? 'doubleClick' : 'singleClick';
 }

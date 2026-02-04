@@ -190,8 +190,8 @@ export class RepoTreeDataProvider implements vscode.TreeDataProvider<RepoTreeIte
 				fsPath: repo.repoRoot,
 				resourceUri: vscode.Uri.file(repo.repoRoot),
 				command: {
-					command: 'yewindex.openRepository',
-					title: 'Open Repository',
+					command: 'yewindex.activateRepositoryItem',
+					title: 'Activate Repository',
 					arguments: [repo.repoRoot],
 				},
 				contextValue: 'yewindex.repo',
