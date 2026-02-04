@@ -23,7 +23,9 @@
     "onCommand:yewindex.previewWorkspace",
     "onCommand:yewindex.openWorkspace",
     "onCommand:yewindex.focusRepositoriesView",
-    "onCommand:yewindex.focusWorkspacesView"
+    "onCommand:yewindex.focusWorkspacesView",
+    "onCommand:yewindex.openInTerminal",
+    "onCommand:yewindex.copyPath"
   ],
   "contributes": {
     "commands": [
@@ -81,6 +83,16 @@
         "command": "yewindex.focusWorkspacesView",
         "title": "Focus Workspaces View",
         "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.openInTerminal",
+        "title": "Open in Terminal",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.copyPath",
+        "title": "Copy Path",
+        "category": "YewIndex"
       }
     ],
     "viewsContainers": {
@@ -116,6 +128,16 @@
         {
           "command": "yewindex.addRepoToWorkspace",
           "when": "view == yewindex.repoExplorer && viewItem == yewindex.repo",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.openInTerminal",
+          "when": "view == yewindex.repoExplorer && (viewItem == yewindex.repo || viewItem == yewindex.root || viewItem == yewindex.folder)",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.copyPath",
+          "when": "view == yewindex.repoExplorer && (viewItem == yewindex.repo || viewItem == yewindex.root || viewItem == yewindex.folder)",
           "group": "navigation"
         },
         {

@@ -55,7 +55,7 @@ function labelForRoot(root: string): string {
 	return resolved;
 }
 
-function getOrCreateFolder(parent: RepoTreeItem, segment: string): RepoTreeItem {
+function getOrCreateFolder(parent: RepoTreeItem, segment: string, folderPath: string): RepoTreeItem {
 	const existing = parent.children.find((c) => c.kind === 'folder' && c.textLabel === segment);
 	if (existing) {
 		return existing;
@@ -64,6 +64,7 @@ function getOrCreateFolder(parent: RepoTreeItem, segment: string): RepoTreeItem 
 		kind: 'folder',
 		label: segment,
 		collapsibleState: vscode.TreeItemCollapsibleState.Collapsed,
+		fsPath: folderPath,
 		contextValue: 'yewindex.folder',
 		children: [],
 	});
@@ -173,7 +174,9 @@ export class RepoTreeDataProvider implements vscode.TreeDataProvider<RepoTreeIte
 			let parent = rootItem;
 			if (segments.length > 1) {
 				for (const seg of segments.slice(0, -1)) {
-					parent = getOrCreateFolder(parent, seg);
+					const parentPath = parent.fsPath ?? repo.scanRoot;
+					const folderPath = path.join(parentPath, seg);
+					parent = getOrCreateFolder(parent, seg, folderPath);
 				}
 			}
 

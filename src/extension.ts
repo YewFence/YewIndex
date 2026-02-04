@@ -32,6 +32,18 @@ export function activate(context: vscode.ExtensionContext) {
 		return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
 	}
 
+	async function toTerminalCwd(p: string): Promise<string> {
+		try {
+			const stat = await vscode.workspace.fs.stat(vscode.Uri.file(p));
+			if (stat.type === vscode.FileType.File) {
+				return path.dirname(p);
+			}
+			return p;
+		} catch {
+			return p;
+		}
+	}
+
 	const repoTree = new RepoTreeDataProvider();
 	const repoTreeView = vscode.window.createTreeView('yewindex.repoExplorer', {
 		treeDataProvider: repoTree,
@@ -261,6 +273,31 @@ export function activate(context: vscode.ExtensionContext) {
 		},
 	);
 
+	const openInTerminal = vscode.commands.registerCommand(
+		'yewindex.openInTerminal',
+		async (arg: unknown) => {
+			const fsPath = extractFsPath(arg);
+			if (!fsPath) {
+				return;
+			}
+			const cwd = await toTerminalCwd(fsPath);
+			const terminal = vscode.window.createTerminal({
+				name: `YewIndex: ${path.basename(cwd) || cwd}`,
+				cwd,
+			});
+			terminal.show();
+		},
+	);
+
+	const copyPath = vscode.commands.registerCommand('yewindex.copyPath', async (arg: unknown) => {
+		const fsPath = extractFsPath(arg);
+		if (!fsPath) {
+			return;
+		}
+		await vscode.env.clipboard.writeText(fsPath);
+		void vscode.window.setStatusBarMessage('YewIndex: Copied path to clipboard', 1500);
+	});
+
 	async function runScan() {
 		const config = getRepoScanConfig();
 		if (config.roots.length === 0) {
@@ -357,6 +394,8 @@ export function activate(context: vscode.ExtensionContext) {
 		addRepoToWorkspace,
 		focusRepositoriesView,
 		focusWorkspacesView,
+		openInTerminal,
+		copyPath,
 		scanCommand,
 		refreshCommand,
 		scanWorkspacesCommand,
