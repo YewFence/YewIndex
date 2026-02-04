@@ -1,0 +1,202 @@
+import * as path from 'path';
+import * as vscode from 'vscode';
+
+import type { ScannedWorkspace } from './workspaceScanner';
+
+type WorkspaceTreeState = {
+	roots: string[];
+	workspaces: ScannedWorkspace[];
+};
+
+type ItemKind = 'message' | 'root' | 'folder' | 'workspace';
+
+class WorkspaceTreeItem extends vscode.TreeItem {
+	public readonly kind: ItemKind;
+	public readonly textLabel: string;
+	public readonly fsPath?: string;
+	private readonly _children: WorkspaceTreeItem[];
+
+	public constructor(opts: {
+		kind: ItemKind;
+		label: string;
+		collapsibleState: vscode.TreeItemCollapsibleState;
+		fsPath?: string;
+		description?: string;
+		tooltip?: string;
+		command?: vscode.Command;
+		resourceUri?: vscode.Uri;
+		children?: WorkspaceTreeItem[];
+		contextValue?: string;
+	}) {
+		super(opts.label, opts.collapsibleState);
+		this.kind = opts.kind;
+		this.textLabel = opts.label;
+		this.fsPath = opts.fsPath;
+		this.description = opts.description;
+		this.tooltip = opts.tooltip;
+		this.command = opts.command;
+		this.resourceUri = opts.resourceUri;
+		this.contextValue = opts.contextValue;
+		this._children = opts.children ?? [];
+	}
+
+	public get children(): WorkspaceTreeItem[] {
+		return this._children;
+	}
+}
+
+function labelForRoot(root: string): string {
+	const resolved = path.resolve(root);
+	const base = path.basename(resolved);
+	if (base && base.length > 0) {
+		return base;
+	}
+	return resolved;
+}
+
+function getOrCreateFolder(parent: WorkspaceTreeItem, segment: string): WorkspaceTreeItem {
+	const existing = parent.children.find((c) => c.kind === 'folder' && c.textLabel === segment);
+	if (existing) {
+		return existing;
+	}
+	const folder = new WorkspaceTreeItem({
+		kind: 'folder',
+		label: segment,
+		collapsibleState: vscode.TreeItemCollapsibleState.Collapsed,
+		contextValue: 'yewindex.folder',
+		children: [],
+	});
+	parent.children.push(folder);
+	return folder;
+}
+
+function sortChildren(items: WorkspaceTreeItem[]): void {
+	items.sort((a, b) => {
+		const aIsFolder = a.kind === 'root' || a.kind === 'folder';
+		const bIsFolder = b.kind === 'root' || b.kind === 'folder';
+		if (aIsFolder !== bIsFolder) {
+			return aIsFolder ? -1 : 1;
+		}
+		return a.textLabel.localeCompare(b.textLabel);
+	});
+
+	for (const item of items) {
+		if (item.children.length > 0) {
+			sortChildren(item.children);
+		}
+	}
+}
+
+export class WorkspaceTreeDataProvider
+	implements vscode.TreeDataProvider<WorkspaceTreeItem>
+{
+	private readonly onDidChangeTreeDataEmitter = new vscode.EventEmitter<
+		WorkspaceTreeItem | undefined
+	>();
+	public readonly onDidChangeTreeData = this.onDidChangeTreeDataEmitter.event;
+
+	private state: WorkspaceTreeState = { roots: [], workspaces: [] };
+	private rootItems: WorkspaceTreeItem[] = [
+		new WorkspaceTreeItem({
+			kind: 'message',
+			label: 'Configure yewindex.workspace.roots to start scanning.',
+			collapsibleState: vscode.TreeItemCollapsibleState.None,
+		}),
+	];
+
+	public setState(next: WorkspaceTreeState): void {
+		this.state = next;
+		this.rootItems = this.buildItems(next);
+	}
+
+	public refresh(): void {
+		this.onDidChangeTreeDataEmitter.fire(undefined);
+	}
+
+	public getTreeItem(element: WorkspaceTreeItem): vscode.TreeItem {
+		return element;
+	}
+
+	public async getChildren(element?: WorkspaceTreeItem): Promise<WorkspaceTreeItem[]> {
+		if (!element) {
+			return this.rootItems;
+		}
+		return element.children;
+	}
+
+	private buildItems(state: WorkspaceTreeState): WorkspaceTreeItem[] {
+		if (state.roots.length === 0) {
+			return [
+				new WorkspaceTreeItem({
+					kind: 'message',
+					label: 'Configure yewindex.workspace.roots to start scanning.',
+					collapsibleState: vscode.TreeItemCollapsibleState.None,
+				}),
+			];
+		}
+
+		if (state.workspaces.length === 0) {
+			return [
+				new WorkspaceTreeItem({
+					kind: 'message',
+					label: 'No workspaces found. Run "YewIndex: Scan Workspaces".',
+					collapsibleState: vscode.TreeItemCollapsibleState.None,
+				}),
+			];
+		}
+
+		const rootMap = new Map<string, WorkspaceTreeItem>();
+		for (const root of state.roots) {
+			const item = new WorkspaceTreeItem({
+				kind: 'root',
+				label: labelForRoot(root),
+				description: root,
+				tooltip: root,
+				collapsibleState: vscode.TreeItemCollapsibleState.Expanded,
+				fsPath: root,
+				children: [],
+				contextValue: 'yewindex.root',
+			});
+			rootMap.set(root, item);
+		}
+
+		for (const ws of state.workspaces) {
+			const rootItem = rootMap.get(ws.scanRoot) ?? rootMap.values().next().value;
+			if (!rootItem) {
+				continue;
+			}
+
+			const rel = path.relative(ws.scanRoot, ws.workspaceFile);
+			const segments = rel.split(path.sep).filter((s) => s.length > 0);
+
+			let parent = rootItem;
+			if (segments.length > 1) {
+				for (const seg of segments.slice(0, -1)) {
+					parent = getOrCreateFolder(parent, seg);
+				}
+			}
+
+			const leafLabel = ws.displayName;
+			const wsItem = new WorkspaceTreeItem({
+				kind: 'workspace',
+				label: leafLabel,
+				description: segments.length > 0 ? segments.join(path.sep) : ws.workspaceFile,
+				tooltip: ws.workspaceFile,
+				collapsibleState: vscode.TreeItemCollapsibleState.None,
+				fsPath: ws.workspaceFile,
+				resourceUri: vscode.Uri.file(ws.workspaceFile),
+				command: {
+					command: 'yewindex.previewWorkspace',
+					title: 'Preview Workspace',
+					arguments: [ws.workspaceFile],
+				},
+				contextValue: 'yewindex.workspace',
+			});
+			parent.children.push(wsItem);
+		}
+
+		const rootItems = Array.from(rootMap.values());
+		sortChildren(rootItems);
+		return rootItems;
+	}
+}
