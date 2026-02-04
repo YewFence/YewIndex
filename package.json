@@ -9,12 +9,6 @@
   "categories": [
     "Other"
   ],
-  "activationEvents": [
-    "onView:yewindex.repoExplorer",
-    "onCommand:yewindex.scanRepositories",
-    "onCommand:yewindex.refreshRepositories",
-    "onCommand:yewindex.openRepository"
-  ],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
@@ -38,6 +32,7 @@
       "explorer": [
         {
           "id": "yewindex.repoExplorer",
+          "icon": "$(folder-library)",
           "name": "Repos"
         }
       ]
