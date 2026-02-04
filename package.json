@@ -26,6 +26,8 @@
     "onCommand:yewindex.previewWorkspace",
     "onCommand:yewindex.openWorkspace",
     "onCommand:yewindex.openRecent",
+    "onCommand:yewindex.openInNewWindow",
+    "onCommand:yewindex.openInCurrentWindow",
     "onCommand:yewindex.removeRecent",
     "onCommand:yewindex.clearRecents",
     "onCommand:yewindex.focusRepositoriesView",
@@ -100,6 +102,16 @@
         "category": "YewIndex"
       },
       {
+        "command": "yewindex.openInNewWindow",
+        "title": "Open in New Window",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.openInCurrentWindow",
+        "title": "Open in Current Window",
+        "category": "YewIndex"
+      },
+      {
         "command": "yewindex.removeRecent",
         "title": "Remove from Recents",
         "category": "YewIndex"
@@ -160,6 +172,16 @@
       ]
     },
     "menus": {
+      "commandPalette": [
+        {
+          "command": "yewindex.openInNewWindow",
+          "when": "false"
+        },
+        {
+          "command": "yewindex.openInCurrentWindow",
+          "when": "false"
+        }
+      ],
       "view/title": [
         {
           "command": "yewindex.refreshRepositories",
@@ -194,6 +216,16 @@
           "group": "navigation"
         },
         {
+          "command": "yewindex.openInCurrentWindow",
+          "when": "view == yewindex.repoExplorer && viewItem == yewindex.repo && (yewindex.openTargetWindow == 'newWindow' || yewindex.openTargetWindow == 'auto')",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.openInNewWindow",
+          "when": "view == yewindex.repoExplorer && viewItem == yewindex.repo && (yewindex.openTargetWindow == 'currentWindow' || yewindex.openTargetWindow == 'auto')",
+          "group": "navigation"
+        },
+        {
           "command": "yewindex.addRepoToWorkspace",
           "when": "view == yewindex.repoExplorer && viewItem == yewindex.repo",
           "group": "navigation"
@@ -214,8 +246,28 @@
           "group": "navigation"
         },
         {
+          "command": "yewindex.openInCurrentWindow",
+          "when": "view == yewindex.workspaceExplorer && viewItem == yewindex.workspace && (yewindex.openTargetWindow == 'newWindow' || yewindex.openTargetWindow == 'auto')",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.openInNewWindow",
+          "when": "view == yewindex.workspaceExplorer && viewItem == yewindex.workspace && (yewindex.openTargetWindow == 'currentWindow' || yewindex.openTargetWindow == 'auto')",
+          "group": "navigation"
+        },
+        {
           "command": "yewindex.openRecent",
           "when": "view == yewindex.recentExplorer && viewItem == yewindex.recent",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.openInCurrentWindow",
+          "when": "view == yewindex.recentExplorer && viewItem == yewindex.recent && (yewindex.openTargetWindow == 'newWindow' || yewindex.openTargetWindow == 'auto')",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.openInNewWindow",
+          "when": "view == yewindex.recentExplorer && viewItem == yewindex.recent && (yewindex.openTargetWindow == 'currentWindow' || yewindex.openTargetWindow == 'auto')",
           "group": "navigation"
         },
         {
@@ -322,6 +374,16 @@
           ],
           "default": "preview",
           "description": "How workspace items behave when clicked in the tree. 'preview' previews on click and opens on double-click. 'open' opens immediately. 'previewOnly' always previews (use context menu to open)."
+        },
+        "yewindex.open.targetWindow": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "newWindow",
+            "currentWindow"
+          ],
+          "default": "newWindow",
+          "description": "Where to open repositories/workspaces. 'newWindow' opens in a new VS Code window. 'currentWindow' reuses the current window. 'auto' lets VS Code decide based on user settings."
         },
         "yewindex.interaction.doubleClickMs": {
           "type": "number",

@@ -50,6 +50,59 @@ export function activate(context: vscode.ExtensionContext) {
 		return value === 'repo' || value === 'workspace' ? value : undefined;
 	}
 
+	type OpenTargetWindow = 'auto' | 'newWindow' | 'currentWindow';
+
+	function asOpenTargetWindow(value: unknown): OpenTargetWindow | undefined {
+		return value === 'auto' || value === 'newWindow' || value === 'currentWindow' ? value : undefined;
+	}
+
+	function getOpenTargetWindow(): OpenTargetWindow {
+		const cfg = vscode.workspace.getConfiguration('yewindex');
+		const raw = cfg.get<unknown>('open.targetWindow');
+		// Default preserves previous behavior: always open in a new window.
+		return asOpenTargetWindow(raw) ?? 'newWindow';
+	}
+
+	function openFolderOptionsForTarget(target: OpenTargetWindow): { forceNewWindow?: boolean; forceReuseWindow?: boolean } | undefined {
+		if (target === 'newWindow') {
+			return { forceNewWindow: true };
+		}
+		if (target === 'currentWindow') {
+			return { forceReuseWindow: true };
+		}
+		return undefined;
+	}
+
+	async function openFsPath(kind: RecentKind, fsPath: string, target: OpenTargetWindow): Promise<void> {
+		if (!fsPath) {
+			return;
+		}
+		await recordRecent(kind, fsPath);
+		const uri = vscode.Uri.file(fsPath);
+		const opts = openFolderOptionsForTarget(target);
+		if (opts) {
+			await vscode.commands.executeCommand('vscode.openFolder', uri, opts);
+			return;
+		}
+		await vscode.commands.executeCommand('vscode.openFolder', uri);
+	}
+
+	function inferKindForOpen(arg: unknown, fsPath: string): RecentKind {
+		const obj = asObject(arg);
+		const byRecentKind = asRecentKind(obj?.recentKind);
+		if (byRecentKind) {
+			return byRecentKind;
+		}
+		const byKind = asRecentKind(obj?.kind);
+		if (byKind) {
+			return byKind;
+		}
+		if (fsPath.toLowerCase().endsWith('.code-workspace')) {
+			return 'workspace';
+		}
+		return 'repo';
+	}
+
 	function sanitizeRecentArray(value: unknown): RecentEntry[] {
 		if (!Array.isArray(value)) {
 			return [];
@@ -304,6 +357,19 @@ export function activate(context: vscode.ExtensionContext) {
 	void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingRepos', false);
 	void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', false);
 
+	function syncOpenTargetWindowContext(): void {
+		void vscode.commands.executeCommand('setContext', 'yewindex.openTargetWindow', getOpenTargetWindow());
+	}
+
+	syncOpenTargetWindowContext();
+	context.subscriptions.push(
+		vscode.workspace.onDidChangeConfiguration((e) => {
+			if (e.affectsConfiguration('yewindex.open.targetWindow')) {
+				syncOpenTargetWindowContext();
+			}
+		}),
+	);
+
 	const workspacePreviewProvider = new WorkspacePreviewProvider();
 	context.subscriptions.push(
 		vscode.workspace.registerTextDocumentContentProvider(
@@ -347,13 +413,7 @@ export function activate(context: vscode.ExtensionContext) {
 				return;
 			}
 
-			await recordRecent('repo', repoPath);
-
-			await vscode.commands.executeCommand(
-				'vscode.openFolder',
-				vscode.Uri.file(repoPath),
-				{ forceNewWindow: true },
-			);
+			await openFsPath('repo', repoPath, getOpenTargetWindow());
 		},
 	);
 
@@ -445,13 +505,7 @@ export function activate(context: vscode.ExtensionContext) {
 				return;
 			}
 
-			await recordRecent('workspace', workspaceFilePath);
-
-			await vscode.commands.executeCommand(
-				'vscode.openFolder',
-				vscode.Uri.file(workspaceFilePath),
-				{ forceNewWindow: true },
-			);
+			await openFsPath('workspace', workspaceFilePath, getOpenTargetWindow());
 		},
 	);
 
@@ -478,8 +532,31 @@ export function activate(context: vscode.ExtensionContext) {
 				return;
 			}
 
-			await recordRecent(kind, fsPath);
-			await vscode.commands.executeCommand('vscode.openFolder', uri, { forceNewWindow: true });
+			await openFsPath(kind, fsPath, getOpenTargetWindow());
+		},
+	);
+
+	const openInNewWindow = vscode.commands.registerCommand(
+		'yewindex.openInNewWindow',
+		async (arg: unknown) => {
+			const fsPath = extractFsPath(arg);
+			if (!fsPath) {
+				return;
+			}
+			const kind = inferKindForOpen(arg, fsPath);
+			await openFsPath(kind, fsPath, 'newWindow');
+		},
+	);
+
+	const openInCurrentWindow = vscode.commands.registerCommand(
+		'yewindex.openInCurrentWindow',
+		async (arg: unknown) => {
+			const fsPath = extractFsPath(arg);
+			if (!fsPath) {
+				return;
+			}
+			const kind = inferKindForOpen(arg, fsPath);
+			await openFsPath(kind, fsPath, 'currentWindow');
 		},
 	);
 
@@ -879,6 +956,8 @@ export function activate(context: vscode.ExtensionContext) {
 		previewWorkspace,
 		activateWorkspaceItem,
 		openRecent,
+		openInNewWindow,
+		openInCurrentWindow,
 		removeRecent,
 		clearRecents,
 		refreshViews,
