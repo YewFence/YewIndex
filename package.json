@@ -2,22 +2,82 @@
   "name": "yewindex",
   "displayName": "YewIndex",
   "description": "Project & Workspace Explorer",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "engines": {
     "vscode": "^1.108.1"
   },
   "categories": [
     "Other"
   ],
-  "activationEvents": [],
+  "activationEvents": [
+    "onView:yewindex.repoExplorer",
+    "onCommand:yewindex.scanRepositories",
+    "onCommand:yewindex.refreshRepositories",
+    "onCommand:yewindex.openRepository"
+  ],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
       {
-        "command": "yewindex.helloWorld",
-        "title": "Hello World"
+        "command": "yewindex.scanRepositories",
+        "title": "Scan Repositories",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.refreshRepositories",
+        "title": "Refresh Repositories",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.openRepository",
+        "title": "Open Repository",
+        "category": "YewIndex"
       }
-    ]
+    ],
+    "views": {
+      "explorer": [
+        {
+          "id": "yewindex.repoExplorer",
+          "name": "Repos"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "YewIndex",
+      "properties": {
+        "yewindex.repo.roots": {
+          "type": "array",
+          "default": [],
+          "description": "Directories to scan for Git repositories.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "yewindex.repo.exclude": {
+          "type": "array",
+          "default": [
+            ".git",
+            "node_modules",
+            ".venv",
+            ".mypy_cache",
+            ".pytest_cache",
+            "dist",
+            "out",
+            "build",
+            "target"
+          ],
+          "description": "Directory names to exclude during repository scanning.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "yewindex.repo.showNested": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether to include nested Git repositories during scanning."
+        }
+      }
+    }
   },
   "scripts": {
     "vscode:prepublish": "pnpm run compile",
