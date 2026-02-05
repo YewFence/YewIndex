@@ -9,3 +9,15 @@ vsc-extension-quickstart.md
 **/*.map
 **/*.ts
 **/.vscode-test.*
+
+# Added exclusions
+node_modules/**
+out/**
+esbuild.js
+.editorconfig
+.git/**
+AGENT.md
+CLAUDE.md
+pnpm-lock.yaml
+out/test/**
+**/*.test.js
