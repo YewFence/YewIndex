@@ -1,0 +1,44 @@
+import * as vscode from 'vscode';
+import * as path from 'path';
+
+export function asObject(value: unknown): Record<string, unknown> | undefined {
+	if (!value || typeof value !== 'object' || Array.isArray(value)) {
+		return undefined;
+	}
+	return value as Record<string, unknown>;
+}
+
+export function asString(value: unknown): string | undefined {
+	return typeof value === 'string' ? value : undefined;
+}
+
+export function asNumber(value: unknown): number | undefined {
+	return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+}
+
+export function extractFsPath(arg: unknown): string {
+	if (typeof arg === 'string') {
+		return arg;
+	}
+	if (arg && typeof arg === 'object' && 'fsPath' in arg) {
+		return String((arg as { fsPath?: unknown }).fsPath ?? '');
+	}
+	return '';
+}
+
+export function normalizeFsPath(p: string): string {
+	const resolved = path.resolve(p);
+	return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+}
+
+export async function toTerminalCwd(p: string): Promise<string> {
+	try {
+		const stat = await vscode.workspace.fs.stat(vscode.Uri.file(p));
+		if (stat.type === vscode.FileType.File) {
+			return path.dirname(p);
+		}
+		return p;
+	} catch {
+		return p;
+	}
+}
