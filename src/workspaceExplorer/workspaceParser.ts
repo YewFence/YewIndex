@@ -2,6 +2,7 @@ import * as fsp from 'fs/promises';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { parse } from 'jsonc-parser';
+import { asObject, fileExists } from '../common/utils';
 
 type ParsedFolderEntry = {
 	name?: string;
@@ -25,15 +26,6 @@ export type WorkspacePreviewModel = {
 	};
 };
 
-async function pathExists(p: string): Promise<boolean> {
-	try {
-		await fsp.stat(p);
-		return true;
-	} catch {
-		return false;
-	}
-}
-
 function truncate(input: string, maxLen: number): string {
 	if (input.length <= maxLen) {
 		return input;
@@ -47,13 +39,6 @@ function safeStringify(value: unknown): string {
 	} catch {
 		return String(value);
 	}
-}
-
-function asObject(value: unknown): Record<string, unknown> | undefined {
-	if (!value || typeof value !== 'object' || Array.isArray(value)) {
-		return undefined;
-	}
-	return value as Record<string, unknown>;
 }
 
 function asStringArray(value: unknown): string[] {
@@ -111,7 +96,7 @@ export async function buildWorkspacePreviewModel(
 				const u = vscode.Uri.parse(f.uri);
 				resolved = u.scheme === 'file' ? u.fsPath : undefined;
 				if (resolved) {
-					exists = await pathExists(resolved);
+					exists = await fileExists(resolved);
 				} else {
 					note = `uri scheme: ${u.scheme}`;
 				}
@@ -135,7 +120,7 @@ export async function buildWorkspacePreviewModel(
 			name: f.name,
 			raw: p,
 			resolved,
-			exists: await pathExists(resolved),
+			exists: await fileExists(resolved),
 		});
 	}
 

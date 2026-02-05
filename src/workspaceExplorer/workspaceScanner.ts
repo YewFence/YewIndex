@@ -1,9 +1,9 @@
 import * as fsp from 'fs/promises';
-import type { Dirent } from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 
 import type { WorkspaceScanConfig } from './settings';
+import { fileExists } from '../common/utils';
 
 export type ScannedWorkspace = {
 	workspaceFile: string;
@@ -15,15 +15,6 @@ type QueueEntry = {
 	dir: string;
 	scanRoot: string;
 };
-
-async function fileExists(p: string): Promise<boolean> {
-	try {
-		await fsp.stat(p);
-		return true;
-	} catch {
-		return false;
-	}
-}
 
 export async function scanWorkspaces(
 	config: WorkspaceScanConfig,
@@ -63,9 +54,9 @@ export async function scanWorkspaces(
 			await new Promise((r) => setTimeout(r, 0));
 		}
 
-		let dirents: Dirent[];
+		let dirents;
 		try {
-			dirents = (await fsp.readdir(next.dir, { withFileTypes: true })) as Dirent[];
+			dirents = await fsp.readdir(next.dir, { withFileTypes: true });
 		} catch (e) {
 			output.appendLine(`[workspace] failed to read dir: ${next.dir} (${String(e)})`);
 			continue;

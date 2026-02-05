@@ -1,9 +1,9 @@
 import * as fsp from 'fs/promises';
-import type { Dirent } from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 
 import type { RepoScanConfig } from './settings';
+import { fileExists } from '../common/utils';
 
 export type ScannedRepo = {
 	repoRoot: string;
@@ -16,15 +16,6 @@ type QueueEntry = {
 	dir: string;
 	scanRoot: string;
 };
-
-async function fileExists(p: string): Promise<boolean> {
-	try {
-		await fsp.stat(p);
-		return true;
-	} catch {
-		return false;
-	}
-}
 
 async function tryParseGitdirFromDotGitFile(
 	dotGitFilePath: string,
@@ -97,9 +88,9 @@ export async function scanRepositories(
 			await new Promise((r) => setTimeout(r, 0));
 		}
 
-		let dirents: Dirent[];
+		let dirents;
 		try {
-			dirents = (await fsp.readdir(next.dir, { withFileTypes: true })) as Dirent[];
+			dirents = await fsp.readdir(next.dir, { withFileTypes: true });
 		} catch (e) {
 			output.appendLine(`[repo] failed to read dir: ${next.dir} (${String(e)})`);
 			continue;
