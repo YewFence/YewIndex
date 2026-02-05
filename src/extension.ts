@@ -320,7 +320,7 @@ export async function activate(context: vscode.ExtensionContext) {
 			...kept,
 		].slice(0, maxItems);
 		recentTree.setEntries(next);
-		recentTreeView.message = next.length === 0 ? 'No recent entries yet.' : undefined;
+		recentTreeView.message = next.length === 0 ? vscode.l10n.t('No recent entries yet.') : undefined;
 		recentTree.refresh();
 		await saveRecents(next);
 	}
@@ -418,11 +418,12 @@ export async function activate(context: vscode.ExtensionContext) {
 			if (!repoPath) {
 				const repos = repoTree.getRepos();
 				if (repos.length === 0) {
+					const scanReposLabel = vscode.l10n.t('Scan Repositories');
 					const action = await vscode.window.showInformationMessage(
-						'No repositories loaded. Run "YewIndex: Scan Repositories" first.',
-						'Scan Repositories',
+						vscode.l10n.t('No repositories loaded. Run "YewIndex: Scan Repositories" first.'),
+						scanReposLabel,
 					);
-					if (action === 'Scan Repositories') {
+					if (action === scanReposLabel) {
 						await vscode.commands.executeCommand('yewindex.scanRepositories');
 					}
 					return;
@@ -435,7 +436,7 @@ export async function activate(context: vscode.ExtensionContext) {
 						repoRoot: r.repoRoot,
 					})),
 					{
-						placeHolder: 'Open repository...',
+						placeHolder: vscode.l10n.t('Open repository...'),
 						matchOnDescription: true,
 					},
 				);
@@ -510,11 +511,12 @@ export async function activate(context: vscode.ExtensionContext) {
 			if (!workspaceFilePath) {
 				const workspaces = workspaceTree.getWorkspaces();
 				if (workspaces.length === 0) {
+					const scanWorkspacesLabel = vscode.l10n.t('Scan Workspaces');
 					const action = await vscode.window.showInformationMessage(
-						'No workspaces loaded. Run "YewIndex: Scan Workspaces" first.',
-						'Scan Workspaces',
+						vscode.l10n.t('No workspaces loaded. Run "YewIndex: Scan Workspaces" first.'),
+						scanWorkspacesLabel,
 					);
-					if (action === 'Scan Workspaces') {
+					if (action === scanWorkspacesLabel) {
 						await vscode.commands.executeCommand('yewindex.scanWorkspaces');
 					}
 					return;
@@ -527,7 +529,7 @@ export async function activate(context: vscode.ExtensionContext) {
 						workspaceFile: w.workspaceFile,
 					})),
 					{
-						placeHolder: 'Open workspace...',
+						placeHolder: vscode.l10n.t('Open workspace...'),
 						matchOnDescription: true,
 					},
 				);
@@ -555,11 +557,12 @@ export async function activate(context: vscode.ExtensionContext) {
 			try {
 				await vscode.workspace.fs.stat(uri);
 			} catch {
+				const removeLabel = vscode.l10n.t('Remove from Recents');
 				const action = await vscode.window.showWarningMessage(
-					'Recent item no longer exists on disk.',
-					'Remove from Recents',
+					vscode.l10n.t('Recent item no longer exists on disk.'),
+					removeLabel,
 				);
-				if (action === 'Remove from Recents') {
+				if (action === removeLabel) {
 					await vscode.commands.executeCommand('yewindex.removeRecent', { kind, fsPath });
 				}
 				return;
@@ -604,7 +607,7 @@ export async function activate(context: vscode.ExtensionContext) {
 			const norm = normalizeFsPath(fsPath);
 			const next = recentTree.getEntries().filter((e) => normalizeFsPath(e.fsPath) !== norm);
 			recentTree.setEntries(next);
-			recentTreeView.message = next.length === 0 ? 'No recent entries yet.' : undefined;
+			recentTreeView.message = next.length === 0 ? vscode.l10n.t('No recent entries yet.') : undefined;
 			recentTree.refresh();
 			await saveRecents(next);
 		},
@@ -612,7 +615,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
 	const clearRecents = vscode.commands.registerCommand('yewindex.clearRecents', async () => {
 		recentTree.setEntries([]);
-		recentTreeView.message = 'No recent entries yet.';
+		recentTreeView.message = vscode.l10n.t('No recent entries yet.');
 		recentTree.refresh();
 		await saveRecents([]);
 	});
@@ -705,11 +708,12 @@ export async function activate(context: vscode.ExtensionContext) {
 			if (!repoPath) {
 				const repos = repoTree.getRepos();
 				if (repos.length === 0) {
+					const scanReposLabel = vscode.l10n.t('Scan Repositories');
 					const action = await vscode.window.showInformationMessage(
-						'No repositories loaded. Run "YewIndex: Scan Repositories" first.',
-						'Scan Repositories',
+						vscode.l10n.t('No repositories loaded. Run "YewIndex: Scan Repositories" first.'),
+						scanReposLabel,
 					);
-					if (action === 'Scan Repositories') {
+					if (action === scanReposLabel) {
 						await vscode.commands.executeCommand('yewindex.scanRepositories');
 					}
 					return;
@@ -722,7 +726,7 @@ export async function activate(context: vscode.ExtensionContext) {
 						repoRoot: r.repoRoot,
 					})),
 					{
-						placeHolder: 'Add repo to current workspace...',
+						placeHolder: vscode.l10n.t('Add repo to current workspace...'),
 						matchOnDescription: true,
 					},
 				);
@@ -734,11 +738,12 @@ export async function activate(context: vscode.ExtensionContext) {
 			}
 
 			if (!vscode.workspace.workspaceFile) {
+				const openWsLabel = vscode.l10n.t('Open Workspace...');
 				const action = await vscode.window.showInformationMessage(
-					'Current window is not a workspace. Open a workspace first to add folders.',
-					'Open Workspace...',
+					vscode.l10n.t('Current window is not a workspace. Open a workspace first to add folders.'),
+					openWsLabel,
 				);
-				if (action === 'Open Workspace...') {
+				if (action === openWsLabel) {
 					await vscode.commands.executeCommand('yewindex.openWorkspace');
 				}
 				return;
@@ -748,7 +753,7 @@ export async function activate(context: vscode.ExtensionContext) {
 			const repoNorm = normalizeFsPath(repoPath);
 			const already = existing.some((f) => normalizeFsPath(f.uri.fsPath) === repoNorm);
 			if (already) {
-				void vscode.window.showInformationMessage('Repository is already in the workspace.');
+				void vscode.window.showInformationMessage(vscode.l10n.t('Repository is already in the workspace.'));
 				return;
 			}
 
@@ -758,7 +763,7 @@ export async function activate(context: vscode.ExtensionContext) {
 				name: path.basename(repoPath) || undefined,
 			});
 			if (!ok) {
-				void vscode.window.showWarningMessage('Failed to add repository to workspace.');
+				void vscode.window.showWarningMessage(vscode.l10n.t('Failed to add repository to workspace.'));
 			}
 		},
 	);
@@ -801,7 +806,7 @@ export async function activate(context: vscode.ExtensionContext) {
 			return;
 		}
 		await vscode.env.clipboard.writeText(fsPath);
-		void vscode.window.setStatusBarMessage('YewIndex: Copied path to clipboard', 1500);
+		void vscode.window.setStatusBarMessage(vscode.l10n.t('YewIndex: Copied path to clipboard'), 1500);
 	});
 
 	let repoScanCts: vscode.CancellationTokenSource | undefined;
@@ -845,7 +850,7 @@ export async function activate(context: vscode.ExtensionContext) {
 			async (progress, token) => {
 				const d = token.onCancellationRequested(() => cts.cancel());
 				try {
-					progress.report({ message: 'Scanning repositories...' });
+					progress.report({ message: vscode.l10n.t('Scanning repositories...') });
 					return await scanRepositories(config, output, cts.token, progress);
 				} finally {
 					d.dispose();
@@ -917,7 +922,7 @@ export async function activate(context: vscode.ExtensionContext) {
 			async (progress, token) => {
 				const d = token.onCancellationRequested(() => cts.cancel());
 				try {
-					progress.report({ message: 'Scanning workspaces...' });
+					progress.report({ message: vscode.l10n.t('Scanning workspaces...') });
 					return await scanWorkspaces(config, output, cts.token, progress);
 				} finally {
 					d.dispose();
@@ -1010,7 +1015,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
 	// Load recent entries early so the view is useful immediately.
 	recentTree.setEntries(loadRecents());
-	recentTreeView.message = recentTree.getEntries().length === 0 ? 'No recent entries yet.' : undefined;
+	recentTreeView.message = recentTree.getEntries().length === 0 ? vscode.l10n.t('No recent entries yet.') : undefined;
 	recentTree.refresh();
 
 	// Record the current window's project/workspace once the extension is activated.

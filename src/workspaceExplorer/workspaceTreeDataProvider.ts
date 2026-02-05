@@ -174,7 +174,7 @@ export class WorkspaceTreeDataProvider
 				resourceUri: vscode.Uri.file(ws.workspaceFile),
 				command: {
 					command: 'yewindex.activateWorkspaceItem',
-					title: 'Activate Workspace',
+					title: vscode.l10n.t('Activate Workspace'),
 					arguments: [ws.workspaceFile],
 				},
 				contextValue: 'yewindex.workspace',

@@ -9,6 +9,7 @@
   "categories": [
     "Other"
   ],
+  "l10n": "./l10n",
   "main": "./out/extension.js",
   "activationEvents": [
     "onView:yewindex.repoExplorer",
@@ -45,142 +46,142 @@
     "commands": [
       {
         "command": "yewindex.scanRepositories",
-        "title": "Scan Repositories",
+        "title": "%command.scanRepositories%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.refreshRepositories",
-        "title": "Refresh Repositories",
+        "title": "%command.refreshRepositories%",
         "category": "YewIndex",
         "icon": "$(refresh)"
       },
       {
         "command": "yewindex.cancelRefreshRepositories",
-        "title": "Cancel Repositories Refresh",
+        "title": "%command.cancelRefreshRepositories%",
         "category": "YewIndex",
         "icon": "$(sync~spin)"
       },
       {
         "command": "yewindex.refreshViews",
-        "title": "Refresh Views",
+        "title": "%command.refreshViews%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.openRepository",
-        "title": "Open Repository",
+        "title": "%command.openRepository%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.addRepoToWorkspace",
-        "title": "Add Repo to Workspace",
+        "title": "%command.addRepoToWorkspace%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.scanWorkspaces",
-        "title": "Scan Workspaces",
+        "title": "%command.scanWorkspaces%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.refreshWorkspaces",
-        "title": "Refresh Workspaces",
+        "title": "%command.refreshWorkspaces%",
         "category": "YewIndex",
         "icon": "$(refresh)"
       },
       {
         "command": "yewindex.cancelRefreshWorkspaces",
-        "title": "Cancel Workspaces Refresh",
+        "title": "%command.cancelRefreshWorkspaces%",
         "category": "YewIndex",
         "icon": "$(sync~spin)"
       },
       {
         "command": "yewindex.previewWorkspace",
-        "title": "Preview Workspace",
+        "title": "%command.previewWorkspace%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.openWorkspace",
-        "title": "Open Workspace",
+        "title": "%command.openWorkspace%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.openRecent",
-        "title": "Open Recent",
+        "title": "%command.openRecent%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.openInNewWindow",
-        "title": "Open in New Window",
+        "title": "%command.openInNewWindow%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.openInCurrentWindow",
-        "title": "Open in Current Window",
+        "title": "%command.openInCurrentWindow%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.removeRecent",
-        "title": "Remove from Recents",
+        "title": "%command.removeRecent%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.clearRecents",
-        "title": "Clear Recents",
+        "title": "%command.clearRecents%",
         "category": "YewIndex",
         "icon": "$(trash)"
       },
       {
         "command": "yewindex.focusRepositoriesView",
-        "title": "Focus Repositories View",
+        "title": "%command.focusRepositoriesView%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.focusWorkspacesView",
-        "title": "Focus Workspaces View",
+        "title": "%command.focusWorkspacesView%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.openInTerminal",
-        "title": "Open in Terminal",
+        "title": "%command.openInTerminal%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.copyPath",
-        "title": "Copy Path",
+        "title": "%command.copyPath%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.repo.manageRoots",
-        "title": "Manage Repository Scan Directories",
+        "title": "%command.repo.manageRoots%",
         "category": "YewIndex",
         "icon": "$(folder-opened)"
       },
       {
         "command": "yewindex.workspace.manageRoots",
-        "title": "Manage Workspace Scan Directories",
+        "title": "%command.workspace.manageRoots%",
         "category": "YewIndex",
         "icon": "$(folder-opened)"
       },
       {
         "command": "yewindex.repo.addRoot",
-        "title": "Add Repository Scan Directory",
+        "title": "%command.repo.addRoot%",
         "category": "YewIndex",
         "icon": "$(add)"
       },
       {
         "command": "yewindex.workspace.addRoot",
-        "title": "Add Workspace Scan Directory",
+        "title": "%command.workspace.addRoot%",
         "category": "YewIndex",
         "icon": "$(add)"
       },
       {
         "command": "yewindex.repo.removeRoot",
-        "title": "Remove Repository Scan Directory",
+        "title": "%command.repo.removeRoot%",
         "category": "YewIndex",
         "icon": "$(remove)"
       },
       {
         "command": "yewindex.workspace.removeRoot",
-        "title": "Remove Workspace Scan Directory",
+        "title": "%command.workspace.removeRoot%",
         "category": "YewIndex",
         "icon": "$(remove)"
       }
@@ -199,49 +200,49 @@
         {
           "id": "yewindex.repoExplorer",
           "icon": "$(folder-library)",
-          "name": "Repos"
+          "name": "%view.repoExplorer%"
         },
         {
           "id": "yewindex.workspaceExplorer",
           "icon": "$(file-code)",
-          "name": "Workspaces"
+          "name": "%view.workspaceExplorer%"
         },
         {
           "id": "yewindex.recentExplorer",
           "icon": "$(history)",
-          "name": "Recent"
+          "name": "%view.recentExplorer%"
         }
       ]
     },
     "viewsWelcome": [
       {
         "view": "yewindex.repoExplorer",
-        "contents": "正在扫描仓库...",
+        "contents": "%viewsWelcome.repo.scanning%",
         "when": "yewindex.initialized && yewindex.repo.hasRoots && yewindex.isRefreshingRepos"
       },
       {
         "view": "yewindex.repoExplorer",
-        "contents": "未配置扫描目录。\n\n添加目录以扫描 Git 仓库。\n\n[打开设置](command:workbench.action.openSettings?%22yewindex.repo.roots%22)\n[管理扫描目录](command:yewindex.repo.manageRoots)",
+        "contents": "%viewsWelcome.repo.noRoots%",
         "when": "yewindex.initialized && !yewindex.repo.hasRoots"
       },
       {
         "view": "yewindex.repoExplorer",
-        "contents": "未找到仓库。\n\n尝试刷新或检查扫描目录配置。\n\n[刷新](command:yewindex.refreshRepositories)\n[管理扫描目录](command:yewindex.repo.manageRoots)",
+        "contents": "%viewsWelcome.repo.empty%",
         "when": "yewindex.initialized && yewindex.repo.hasRoots && yewindex.repo.isEmpty && !yewindex.isRefreshingRepos"
       },
       {
         "view": "yewindex.workspaceExplorer",
-        "contents": "正在扫描工作区...",
+        "contents": "%viewsWelcome.workspace.scanning%",
         "when": "yewindex.initialized && yewindex.workspace.hasRoots && yewindex.isRefreshingWorkspaces"
       },
       {
         "view": "yewindex.workspaceExplorer",
-        "contents": "未配置扫描目录。\n\n添加目录以扫描 .code-workspace 文件。\n\n[打开设置](command:workbench.action.openSettings?%22yewindex.workspace.roots%22)\n[管理扫描目录](command:yewindex.workspace.manageRoots)",
+        "contents": "%viewsWelcome.workspace.noRoots%",
         "when": "yewindex.initialized && !yewindex.workspace.hasRoots"
       },
       {
         "view": "yewindex.workspaceExplorer",
-        "contents": "未找到工作区。\n\n尝试刷新或检查扫描目录配置。\n\n[刷新](command:yewindex.refreshWorkspaces)\n[管理扫描目录](command:yewindex.workspace.manageRoots)",
+        "contents": "%viewsWelcome.workspace.empty%",
         "when": "yewindex.initialized && yewindex.workspace.hasRoots && yewindex.workspace.isEmpty && !yewindex.isRefreshingWorkspaces"
       }
     ],
@@ -385,7 +386,7 @@
         "yewindex.repo.roots": {
           "type": "array",
           "default": [],
-          "markdownDescription": "Directories to scan for Git repositories. [Open Manager](command:yewindex.repo.manageRoots)",
+          "markdownDescription": "%config.repo.roots.description%",
           "items": {
             "type": "string"
           }
@@ -403,7 +404,7 @@
             "build",
             "target"
           ],
-          "description": "Directory names to exclude during repository scanning.",
+          "description": "%config.repo.exclude.description%",
           "items": {
             "type": "string"
           }
@@ -411,7 +412,7 @@
         "yewindex.repo.showNested": {
           "type": "boolean",
           "default": false,
-          "description": "Whether to include nested Git repositories during scanning."
+          "description": "%config.repo.showNested.description%"
         },
         "yewindex.repo.itemActivation": {
           "type": "string",
@@ -420,12 +421,12 @@
             "doubleClick"
           ],
           "default": "singleClick",
-          "description": "How repository items behave when clicked in the tree. 'singleClick' opens immediately. 'doubleClick' requires a double-click to open."
+          "description": "%config.repo.itemActivation.description%"
         },
         "yewindex.workspace.roots": {
           "type": "array",
           "default": [],
-          "markdownDescription": "Directories to scan for VSCode .code-workspace files. [Open Manager](command:yewindex.workspace.manageRoots)",
+          "markdownDescription": "%config.workspace.roots.description%",
           "items": {
             "type": "string"
           }
@@ -443,7 +444,7 @@
             "build",
             "target"
           ],
-          "description": "Directory names to exclude during workspace scanning.",
+          "description": "%config.workspace.exclude.description%",
           "items": {
             "type": "string"
           }
@@ -455,7 +456,7 @@
             "beside"
           ],
           "default": "active",
-          "description": "Where to open the workspace preview document. 'active' opens in the current editor group (behaves like a normal preview tab). 'beside' opens in a split editor to the side."
+          "description": "%config.workspace.preview.openIn.description%"
         },
         "yewindex.workspace.itemActivation": {
           "type": "string",
@@ -465,7 +466,7 @@
             "previewOnly"
           ],
           "default": "preview",
-          "description": "How workspace items behave when clicked in the tree. 'preview' previews on click and opens on double-click. 'open' opens immediately. 'previewOnly' always previews (use context menu to open)."
+          "description": "%config.workspace.itemActivation.description%"
         },
         "yewindex.open.targetWindow": {
           "type": "string",
@@ -475,21 +476,21 @@
             "currentWindow"
           ],
           "default": "newWindow",
-          "description": "Where to open repositories/workspaces. 'newWindow' opens in a new VS Code window. 'currentWindow' reuses the current window. 'auto' lets VS Code decide based on user settings."
+          "description": "%config.open.targetWindow.description%"
         },
         "yewindex.interaction.doubleClickMs": {
           "type": "number",
           "default": 450,
           "minimum": 150,
           "maximum": 1000,
-          "description": "Double-click detection threshold in milliseconds (used for tree item activation)."
+          "description": "%config.interaction.doubleClickMs.description%"
         },
         "yewindex.recent.maxItems": {
           "type": "number",
           "default": 30,
           "minimum": 1,
           "maximum": 200,
-          "description": "Maximum number of recent entries to keep (mixed repos and workspaces)."
+          "description": "%config.recent.maxItems.description%"
         }
       }
     }

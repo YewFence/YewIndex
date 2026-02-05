@@ -92,7 +92,7 @@ export async function scanRepositories(
 
 		steps += 1;
 		if (steps % 50 === 0) {
-			progress.report({ message: `Scanning... (${reposByRoot.size} repos)` });
+			progress.report({ message: vscode.l10n.t('Scanning... ({0} repos)', reposByRoot.size) });
 			// Yield back to the extension host to avoid UI stutters.
 			await new Promise((r) => setTimeout(r, 0));
 		}

@@ -49,177 +49,181 @@ async function updateRoots(scope: ConfigScope, roots: string[]) {
 }
 
 async function manageRoots(scope: ConfigScope) {
-    const currentRoots = getCurrentRoots(scope);
-    const scopeName = scope === 'repo' ? '仓库' : '工作区';
+	const currentRoots = getCurrentRoots(scope);
+	const scopeName = scope === 'repo' ? vscode.l10n.t('Repositories') : vscode.l10n.t('Workspaces');
 
-    // 构建选项列表
-    const items: vscode.QuickPickItem[] = [
-        { label: '$(add) 添加新目录...', description: '打开文件夹选择器' },
-        { label: '$(edit) 手动输入路径...', description: '直接输入路径' },
-    ];
+	// 构建选项列表
+	const addLabel = vscode.l10n.t('$(add) Add new directory...');
+	const manualLabel = vscode.l10n.t('$(edit) Enter path manually...');
+	const items: vscode.QuickPickItem[] = [
+		{ label: addLabel, description: vscode.l10n.t('Open folder picker') },
+		{ label: manualLabel, description: vscode.l10n.t('Enter path directly') },
+	];
 
-    // 添加当前目录列表或提示信息
-    if (currentRoots.length === 0) {
-        items.push(
-            { kind: vscode.QuickPickItemKind.Separator, label: '当前配置' },
-            { label: '$(info) 暂无配置目录', description: '请选择上方选项添加目录' }
-        );
-    } else {
-        items.push(
-            { kind: vscode.QuickPickItemKind.Separator, label: `当前配置（${currentRoots.length}个）` },
-            ...currentRoots.map(root => ({
-                label: `$(folder) ${root}`,
-                description: '点击移除',
-                detail: root,
-            }))
-        );
-    }
+	// 添加当前目录列表或提示信息
+	if (currentRoots.length === 0) {
+		items.push(
+			{ kind: vscode.QuickPickItemKind.Separator, label: vscode.l10n.t('Current configuration') },
+			{ label: vscode.l10n.t('$(info) No directories configured'), description: vscode.l10n.t('Select an option above to add directories') }
+		);
+	} else {
+		items.push(
+			{ kind: vscode.QuickPickItemKind.Separator, label: vscode.l10n.t('Current configuration ({0})', currentRoots.length) },
+			...currentRoots.map(root => ({
+				label: `$(folder) ${root}`,
+				description: vscode.l10n.t('Click to remove'),
+				detail: root,
+			}))
+		);
+	}
 
-    const selected = await vscode.window.showQuickPick(items, {
-        title: `管理${scopeName}扫描目录`,
-        placeHolder: '选择操作或点击路径移除',
-    });
+	const selected = await vscode.window.showQuickPick(items, {
+		title: vscode.l10n.t('Manage {0} scan directories', scopeName),
+		placeHolder: vscode.l10n.t('Select an action or click a path to remove'),
+	});
 
-    if (!selected) {return;}
+	if (!selected) {return;}
 
-    if (selected.label.includes('添加新目录')) {
-        await addRootWithPicker(scope);
-    } else if (selected.label.includes('手动输入')) {
-        await addRootManually(scope);
-    } else if (selected.detail) {
-        await removeRoot(scope, selected.detail);
-    }
+	if (selected.label === addLabel) {
+		await addRootWithPicker(scope);
+	} else if (selected.label === manualLabel) {
+		await addRootManually(scope);
+	} else if (selected.detail) {
+		await removeRoot(scope, selected.detail);
+	}
 }
 
 async function addRootWithPicker(scope: ConfigScope) {
-    const folders = await vscode.window.showOpenDialog({
-        canSelectFiles: false,
-        canSelectFolders: true,
-        canSelectMany: true,
-        openLabel: '选择扫描目录',
-        title: `添加${scope === 'repo' ? '仓库' : '工作区'}扫描目录`,
-    });
+	const scopeName = scope === 'repo' ? vscode.l10n.t('Repositories') : vscode.l10n.t('Workspaces');
+	const folders = await vscode.window.showOpenDialog({
+		canSelectFiles: false,
+		canSelectFolders: true,
+		canSelectMany: true,
+		openLabel: vscode.l10n.t('Select scan directory'),
+		title: vscode.l10n.t('Add {0} scan directory', scopeName),
+	});
 
-    if (!folders?.length) {return;}
+	if (!folders?.length) {return;}
 
-    const currentRoots = getCurrentRoots(scope);
-    const newPaths = folders.map(f => f.fsPath);
+	const currentRoots = getCurrentRoots(scope);
+	const newPaths = folders.map(f => f.fsPath);
 
-    // 检查重复
-    const normalizedNewPaths = newPaths.map(normalizeRoot);
-    const duplicates = normalizedNewPaths.filter(p =>
-        currentRoots.some(r => r === p)
-    );
+	// 检查重复
+	const normalizedNewPaths = newPaths.map(normalizeRoot);
+	const duplicates = normalizedNewPaths.filter(p =>
+		currentRoots.some(r => r === p)
+	);
 
-    if (duplicates.length > 0) {
-        const message = `以下目录已存在:\n${duplicates.join('\n')}`;
-        vscode.window.showInformationMessage(message);
-        // 只添加不重复的
-        const uniqueNewPaths = normalizedNewPaths.filter(p => !currentRoots.includes(p));
-        if (uniqueNewPaths.length === 0) {return;}
-        newPaths.length = 0;
-        newPaths.push(...uniqueNewPaths);
-    }
+	if (duplicates.length > 0) {
+		const message = vscode.l10n.t('The following directories already exist:\n{0}', duplicates.join('\n'));
+		vscode.window.showInformationMessage(message);
+		// 只添加不重复的
+		const uniqueNewPaths = normalizedNewPaths.filter(p => !currentRoots.includes(p));
+		if (uniqueNewPaths.length === 0) {return;}
+		newPaths.length = 0;
+		newPaths.push(...uniqueNewPaths);
+	}
 
-    const merged = [...currentRoots, ...newPaths];
-    await updateRoots(scope, merged);
+	const merged = [...currentRoots, ...newPaths];
+	await updateRoots(scope, merged);
 
-    vscode.window.showInformationMessage(`已添加 ${newPaths.length} 个目录`);
+	vscode.window.showInformationMessage(vscode.l10n.t('Added {0} directories', newPaths.length));
 }
 
 async function addRootManually(scope: ConfigScope) {
-    const input = await vscode.window.showInputBox({
-        prompt: '输入目录路径（支持多个，用分号或逗号分隔）',
-        placeHolder: 'D:\\Projects; C:\\Work\\Repos',
-        validateInput: (value) => {
-            if (!value.trim()) {return '请输入路径';}
+	const input = await vscode.window.showInputBox({
+		prompt: vscode.l10n.t('Enter directory paths (separate multiple with semicolons or commas)'),
+		placeHolder: 'D:\\Projects; C:\\Work\\Repos',
+		validateInput: (value) => {
+			if (!value.trim()) {return vscode.l10n.t('Please enter a path');}
 
-            const paths = value.split(/[;,]/).map(p => p.trim()).filter(Boolean);
-            if (paths.length === 0) {return '请输入有效路径';}
+			const paths = value.split(/[;,]/).map(p => p.trim()).filter(Boolean);
+			if (paths.length === 0) {return vscode.l10n.t('Please enter a valid path');}
 
-            return undefined;
-        }
-    });
+			return undefined;
+		}
+	});
 
-    if (!input) {return;}
+	if (!input) {return;}
 
-    const paths = input.split(/[;,]/).map(p => p.trim()).filter(Boolean);
-    const currentRoots = getCurrentRoots(scope);
+	const paths = input.split(/[;,]/).map(p => p.trim()).filter(Boolean);
+	const currentRoots = getCurrentRoots(scope);
 
-    // 检查路径是否存在
-    const nonExistentPaths: string[] = [];
-    const normalizedPaths = paths.map(p => {
-        const normalized = normalizeRoot(p);
-        try {
-            if (!fs.existsSync(normalized)) {
-                nonExistentPaths.push(p);
-            }
-        } catch {
-            nonExistentPaths.push(p);
-        }
-        return normalized;
-    });
+	// 检查路径是否存在
+	const nonExistentPaths: string[] = [];
+	const normalizedPaths = paths.map(p => {
+		const normalized = normalizeRoot(p);
+		try {
+			if (!fs.existsSync(normalized)) {
+				nonExistentPaths.push(p);
+			}
+		} catch {
+			nonExistentPaths.push(p);
+		}
+		return normalized;
+	});
 
-    // 检查重复
-    const duplicates = normalizedPaths.filter(p =>
-        currentRoots.some(r => r === p)
-    );
+	// 检查重复
+	const duplicates = normalizedPaths.filter(p =>
+		currentRoots.some(r => r === p)
+	);
 
-    if (duplicates.length > 0) {
-        const message = `以下目录已存在:\n${duplicates.join('\n')}`;
-        vscode.window.showInformationMessage(message);
-        // 只添加不重复的
-        const uniquePaths = normalizedPaths.filter(p => !currentRoots.includes(p));
-        if (uniquePaths.length === 0) {return;}
-        normalizedPaths.length = 0;
-        normalizedPaths.push(...uniquePaths);
-    }
+	if (duplicates.length > 0) {
+		const message = vscode.l10n.t('The following directories already exist:\n{0}', duplicates.join('\n'));
+		vscode.window.showInformationMessage(message);
+		// 只添加不重复的
+		const uniquePaths = normalizedPaths.filter(p => !currentRoots.includes(p));
+		if (uniquePaths.length === 0) {return;}
+		normalizedPaths.length = 0;
+		normalizedPaths.push(...uniquePaths);
+	}
 
-    const merged = [...currentRoots, ...normalizedPaths];
-    await updateRoots(scope, merged);
+	const merged = [...currentRoots, ...normalizedPaths];
+	await updateRoots(scope, merged);
 
-    // 显示警告（如果有不存在的路径）
-    if (nonExistentPaths.length > 0) {
-        const warning = `以下路径不存在，扫描时将跳过:\n${nonExistentPaths.join('\n')}`;
-        vscode.window.showWarningMessage(warning);
-    }
+	// 显示警告（如果有不存在的路径）
+	if (nonExistentPaths.length > 0) {
+		const warning = vscode.l10n.t('The following paths do not exist and will be skipped during scanning:\n{0}', nonExistentPaths.join('\n'));
+		vscode.window.showWarningMessage(warning);
+	}
 
-    vscode.window.showInformationMessage(`已添加 ${normalizedPaths.length} 个目录`);
+	vscode.window.showInformationMessage(vscode.l10n.t('Added {0} directories', normalizedPaths.length));
 }
 
 async function removeRootInteractive(scope: ConfigScope) {
-    const currentRoots = getCurrentRoots(scope);
+	const scopeName = scope === 'repo' ? vscode.l10n.t('Repositories') : vscode.l10n.t('Workspaces');
+	const currentRoots = getCurrentRoots(scope);
 
-    if (currentRoots.length === 0) {
-        vscode.window.showInformationMessage(`当前没有配置${scope === 'repo' ? '仓库' : '工作区'}扫描目录`);
-        return;
-    }
+	if (currentRoots.length === 0) {
+		vscode.window.showInformationMessage(vscode.l10n.t('No {0} scan directories configured', scopeName));
+		return;
+	}
 
-    const items: vscode.QuickPickItem[] = currentRoots.map(root => ({
-        label: `$(folder) ${root}`,
-        description: '点击移除',
-        detail: root,
-    }));
+	const items: vscode.QuickPickItem[] = currentRoots.map(root => ({
+		label: `$(folder) ${root}`,
+		description: vscode.l10n.t('Click to remove'),
+		detail: root,
+	}));
 
-    const selected = await vscode.window.showQuickPick(items, {
-        title: `移除${scope === 'repo' ? '仓库' : '工作区'}扫描目录`,
-        placeHolder: '选择要移除的目录',
-    });
+	const selected = await vscode.window.showQuickPick(items, {
+		title: vscode.l10n.t('Remove {0} scan directory', scopeName),
+		placeHolder: vscode.l10n.t('Select directory to remove'),
+	});
 
-    if (!selected || !selected.detail) {return;}
+	if (!selected || !selected.detail) {return;}
 
-    await removeRoot(scope, selected.detail);
+	await removeRoot(scope, selected.detail);
 }
 
 async function removeRoot(scope: ConfigScope, pathToRemove: string) {
-    const currentRoots = getCurrentRoots(scope);
-    const filtered = currentRoots.filter(r => r !== normalizeRoot(pathToRemove));
+	const currentRoots = getCurrentRoots(scope);
+	const filtered = currentRoots.filter(r => r !== normalizeRoot(pathToRemove));
 
-    if (filtered.length === currentRoots.length) {
-        vscode.window.showWarningMessage(`未找到目录: ${pathToRemove}`);
-        return;
-    }
+	if (filtered.length === currentRoots.length) {
+		vscode.window.showWarningMessage(vscode.l10n.t('Directory not found: {0}', pathToRemove));
+		return;
+	}
 
-    await updateRoots(scope, filtered);
-    vscode.window.showInformationMessage(`已移除: ${pathToRemove}`);
+	await updateRoots(scope, filtered);
+	vscode.window.showInformationMessage(vscode.l10n.t('Removed: {0}', pathToRemove));
 }

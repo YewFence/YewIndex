@@ -74,7 +74,7 @@ export class RecentTreeDataProvider implements vscode.TreeDataProvider<RecentTre
 	private rootItems: RecentTreeItem[] = [
 		new RecentTreeItem({
 			kind: 'message',
-			label: 'No recent entries yet.',
+			label: vscode.l10n.t('No recent entries yet.'),
 			collapsibleState: vscode.TreeItemCollapsibleState.None,
 		}),
 	];
@@ -108,7 +108,7 @@ export class RecentTreeDataProvider implements vscode.TreeDataProvider<RecentTre
 			return [
 				new RecentTreeItem({
 					kind: 'message',
-					label: 'No recent entries yet.',
+					label: vscode.l10n.t('No recent entries yet.'),
 					collapsibleState: vscode.TreeItemCollapsibleState.None,
 				}),
 			];
@@ -128,7 +128,7 @@ export class RecentTreeDataProvider implements vscode.TreeDataProvider<RecentTre
 				iconPath: iconForKind(e.kind),
 				command: {
 					command: 'yewindex.openRecent',
-					title: 'Open Recent',
+					title: vscode.l10n.t('Open Recent'),
 					arguments: [{ kind: e.kind, fsPath: e.fsPath }],
 				},
 				contextValue: 'yewindex.recent',
