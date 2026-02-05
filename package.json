@@ -1,6 +1,7 @@
 {
   "name": "yewindex",
   "displayName": "YewIndex",
+  "icon": "resources/marketplace-logo.png",
   "description": "Project & Workspace Explorer",
   "version": "0.3.0",
   "publisher": "yewfence",
