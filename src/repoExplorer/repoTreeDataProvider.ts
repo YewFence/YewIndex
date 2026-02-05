@@ -27,6 +27,7 @@ class RepoTreeItem extends vscode.TreeItem {
 		resourceUri?: vscode.Uri;
 		children?: RepoTreeItem[];
 		contextValue?: string;
+		iconPath?: vscode.ThemeIcon;
 	}) {
 		super(opts.label, opts.collapsibleState);
 		this.kind = opts.kind;
@@ -37,6 +38,7 @@ class RepoTreeItem extends vscode.TreeItem {
 		this.command = opts.command;
 		this.resourceUri = opts.resourceUri;
 		this.contextValue = opts.contextValue;
+		this.iconPath = opts.iconPath;
 		this._children = opts.children ?? [];
 	}
 
@@ -171,7 +173,7 @@ export class RepoTreeDataProvider implements vscode.TreeDataProvider<RepoTreeIte
 				tooltip: repo.repoRoot,
 				collapsibleState: vscode.TreeItemCollapsibleState.None,
 				fsPath: repo.repoRoot,
-				resourceUri: vscode.Uri.file(repo.repoRoot),
+				iconPath: new vscode.ThemeIcon('repo'),
 				command: {
 					command: 'yewindex.activateRepositoryItem',
 					title: vscode.l10n.t('Activate Repository'),

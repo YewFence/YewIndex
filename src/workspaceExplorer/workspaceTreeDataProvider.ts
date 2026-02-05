@@ -27,6 +27,7 @@ class WorkspaceTreeItem extends vscode.TreeItem {
 		resourceUri?: vscode.Uri;
 		children?: WorkspaceTreeItem[];
 		contextValue?: string;
+		iconPath?: vscode.ThemeIcon;
 	}) {
 		super(opts.label, opts.collapsibleState);
 		this.kind = opts.kind;
@@ -37,6 +38,7 @@ class WorkspaceTreeItem extends vscode.TreeItem {
 		this.command = opts.command;
 		this.resourceUri = opts.resourceUri;
 		this.contextValue = opts.contextValue;
+		this.iconPath = opts.iconPath;
 		this._children = opts.children ?? [];
 	}
 
@@ -171,7 +173,7 @@ export class WorkspaceTreeDataProvider
 				tooltip: ws.workspaceFile,
 				collapsibleState: vscode.TreeItemCollapsibleState.None,
 				fsPath: ws.workspaceFile,
-				resourceUri: vscode.Uri.file(ws.workspaceFile),
+				iconPath: new vscode.ThemeIcon('file-code'),
 				command: {
 					command: 'yewindex.activateWorkspaceItem',
 					title: vscode.l10n.t('Activate Workspace'),
