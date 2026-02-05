@@ -33,7 +33,13 @@
     "onCommand:yewindex.focusRepositoriesView",
     "onCommand:yewindex.focusWorkspacesView",
     "onCommand:yewindex.openInTerminal",
-    "onCommand:yewindex.copyPath"
+    "onCommand:yewindex.copyPath",
+    "onCommand:yewindex.repo.manageRoots",
+    "onCommand:yewindex.workspace.manageRoots",
+    "onCommand:yewindex.repo.addRoot",
+    "onCommand:yewindex.workspace.addRoot",
+    "onCommand:yewindex.repo.removeRoot",
+    "onCommand:yewindex.workspace.removeRoot"
   ],
   "contributes": {
     "commands": [
@@ -141,6 +147,42 @@
         "command": "yewindex.copyPath",
         "title": "Copy Path",
         "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.repo.manageRoots",
+        "title": "Manage Repository Scan Directories",
+        "category": "YewIndex",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "yewindex.workspace.manageRoots",
+        "title": "Manage Workspace Scan Directories",
+        "category": "YewIndex",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "yewindex.repo.addRoot",
+        "title": "Add Repository Scan Directory",
+        "category": "YewIndex",
+        "icon": "$(add)"
+      },
+      {
+        "command": "yewindex.workspace.addRoot",
+        "title": "Add Workspace Scan Directory",
+        "category": "YewIndex",
+        "icon": "$(add)"
+      },
+      {
+        "command": "yewindex.repo.removeRoot",
+        "title": "Remove Repository Scan Directory",
+        "category": "YewIndex",
+        "icon": "$(remove)"
+      },
+      {
+        "command": "yewindex.workspace.removeRoot",
+        "title": "Remove Workspace Scan Directory",
+        "category": "YewIndex",
+        "icon": "$(remove)"
       }
     ],
     "viewsContainers": {
@@ -180,6 +222,14 @@
         {
           "command": "yewindex.openInCurrentWindow",
           "when": "false"
+        },
+        {
+          "command": "yewindex.repo.manageRoots",
+          "when": "true"
+        },
+        {
+          "command": "yewindex.workspace.manageRoots",
+          "when": "true"
         }
       ],
       "view/title": [
@@ -207,6 +257,16 @@
           "command": "yewindex.clearRecents",
           "when": "view == yewindex.recentExplorer",
           "group": "navigation"
+        },
+        {
+          "command": "yewindex.repo.manageRoots",
+          "when": "view == yewindex.repoExplorer",
+          "group": "navigation@2"
+        },
+        {
+          "command": "yewindex.workspace.manageRoots",
+          "when": "view == yewindex.workspaceExplorer",
+          "group": "navigation@2"
         }
       ],
       "view/item/context": [
@@ -293,7 +353,7 @@
         "yewindex.repo.roots": {
           "type": "array",
           "default": [],
-          "description": "Directories to scan for Git repositories.",
+          "markdownDescription": "Directories to scan for Git repositories. [Open Manager](command:yewindex.repo.manageRoots)",
           "items": {
             "type": "string"
           }
@@ -333,7 +393,7 @@
         "yewindex.workspace.roots": {
           "type": "array",
           "default": [],
-          "description": "Directories to scan for VSCode .code-workspace files.",
+          "markdownDescription": "Directories to scan for VSCode .code-workspace files. [Open Manager](command:yewindex.workspace.manageRoots)",
           "items": {
             "type": "string"
           }

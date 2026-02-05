@@ -21,6 +21,7 @@ import {
 	WorkspacePreviewProvider,
 	WORKSPACE_PREVIEW_SCHEME,
 } from './workspaceExplorer/workspacePreviewProvider';
+import { initializePathConfig } from './pathConfig';
 
 export function activate(context: vscode.ExtensionContext) {
 	const output = vscode.window.createOutputChannel('YewIndex');
@@ -353,6 +354,9 @@ export function activate(context: vscode.ExtensionContext) {
 		treeDataProvider: recentTree,
 	});
 	context.subscriptions.push(recentTreeView);
+
+	// 初始化路径配置模块
+	initializePathConfig(context);
 
 	void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingRepos', false);
 	void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', false);
