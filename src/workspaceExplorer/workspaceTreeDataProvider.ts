@@ -96,13 +96,7 @@ export class WorkspaceTreeDataProvider
 	public readonly onDidChangeTreeData = this.onDidChangeTreeDataEmitter.event;
 
 	private state: WorkspaceTreeState = { roots: [], workspaces: [] };
-	private rootItems: WorkspaceTreeItem[] = [
-		new WorkspaceTreeItem({
-			kind: 'message',
-			label: 'Configure yewindex.workspace.roots to start scanning.',
-			collapsibleState: vscode.TreeItemCollapsibleState.None,
-		}),
-	];
+	private rootItems: WorkspaceTreeItem[] = [];
 
 	public setState(next: WorkspaceTreeState): void {
 		this.state = next;
@@ -129,24 +123,13 @@ export class WorkspaceTreeDataProvider
 	}
 
 	private buildItems(state: WorkspaceTreeState): WorkspaceTreeItem[] {
+		// 返回空数组让 viewsWelcome 显示
 		if (state.roots.length === 0) {
-			return [
-				new WorkspaceTreeItem({
-					kind: 'message',
-					label: 'Configure yewindex.workspace.roots to start scanning.',
-					collapsibleState: vscode.TreeItemCollapsibleState.None,
-				}),
-			];
+			return [];
 		}
 
 		if (state.workspaces.length === 0) {
-			return [
-				new WorkspaceTreeItem({
-					kind: 'message',
-					label: 'No workspaces found. Run "YewIndex: Scan Workspaces".',
-					collapsibleState: vscode.TreeItemCollapsibleState.None,
-				}),
-			];
+			return [];
 		}
 
 		const rootMap = new Map<string, WorkspaceTreeItem>();

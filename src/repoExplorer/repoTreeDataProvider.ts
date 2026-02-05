@@ -94,13 +94,7 @@ export class RepoTreeDataProvider implements vscode.TreeDataProvider<RepoTreeIte
 	public readonly onDidChangeTreeData = this.onDidChangeTreeDataEmitter.event;
 
 	private state: RepoTreeState = { roots: [], repos: [] };
-	private rootItems: RepoTreeItem[] = [
-		new RepoTreeItem({
-			kind: 'message',
-			label: 'Configure yewindex.repo.roots to start scanning.',
-			collapsibleState: vscode.TreeItemCollapsibleState.None,
-		}),
-	];
+	private rootItems: RepoTreeItem[] = [];
 
 	public setState(next: RepoTreeState): void {
 		this.state = next;
@@ -127,24 +121,13 @@ export class RepoTreeDataProvider implements vscode.TreeDataProvider<RepoTreeIte
 	}
 
 	private buildItems(state: RepoTreeState): RepoTreeItem[] {
+		// 返回空数组让 viewsWelcome 显示
 		if (state.roots.length === 0) {
-			return [
-				new RepoTreeItem({
-					kind: 'message',
-					label: 'Configure yewindex.repo.roots to start scanning.',
-					collapsibleState: vscode.TreeItemCollapsibleState.None,
-				}),
-			];
+			return [];
 		}
 
 		if (state.repos.length === 0) {
-			return [
-				new RepoTreeItem({
-					kind: 'message',
-					label: 'No repositories found. Run "YewIndex: Scan Repositories".',
-					collapsibleState: vscode.TreeItemCollapsibleState.None,
-				}),
-			];
+			return [];
 		}
 
 		const rootMap = new Map<string, RepoTreeItem>();

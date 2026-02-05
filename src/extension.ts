@@ -360,16 +360,36 @@ export function activate(context: vscode.ExtensionContext) {
 
 	void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingRepos', false);
 	void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', false);
+	void vscode.commands.executeCommand('setContext', 'yewindex.repo.isEmpty', false);
+	void vscode.commands.executeCommand('setContext', 'yewindex.workspace.isEmpty', false);
 
 	function syncOpenTargetWindowContext(): void {
 		void vscode.commands.executeCommand('setContext', 'yewindex.openTargetWindow', getOpenTargetWindow());
 	}
 
+	function syncRepoHasRootsContext(): void {
+		const config = getRepoScanConfig();
+		void vscode.commands.executeCommand('setContext', 'yewindex.repo.hasRoots', config.roots.length > 0);
+	}
+
+	function syncWorkspaceHasRootsContext(): void {
+		const config = getWorkspaceScanConfig();
+		void vscode.commands.executeCommand('setContext', 'yewindex.workspace.hasRoots', config.roots.length > 0);
+	}
+
 	syncOpenTargetWindowContext();
+	syncRepoHasRootsContext();
+	syncWorkspaceHasRootsContext();
 	context.subscriptions.push(
 		vscode.workspace.onDidChangeConfiguration((e) => {
 			if (e.affectsConfiguration('yewindex.open.targetWindow')) {
 				syncOpenTargetWindowContext();
+			}
+			if (e.affectsConfiguration('yewindex.repo.roots')) {
+				syncRepoHasRootsContext();
+			}
+			if (e.affectsConfiguration('yewindex.workspace.roots')) {
+				syncWorkspaceHasRootsContext();
 			}
 		}),
 	);
@@ -783,8 +803,8 @@ export function activate(context: vscode.ExtensionContext) {
 			repoScanCts?.dispose();
 			repoScanCts = undefined;
 			void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingRepos', false);
+			void vscode.commands.executeCommand('setContext', 'yewindex.repo.isEmpty', true);
 			repoTree.setState({ roots: [], repos: [] });
-			repoTreeView.message = 'Configure yewindex.repo.roots to start scanning.';
 			repoTree.refresh();
 			return;
 		}
@@ -803,8 +823,8 @@ export function activate(context: vscode.ExtensionContext) {
 		repoScanCts = new vscode.CancellationTokenSource();
 		const cts = repoScanCts;
 		void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingRepos', true);
-		// Use native view progress (blue bar) instead of injecting a tree item message.
-		repoTreeView.message = undefined;
+		// 设置 isEmpty 为 false，这样在扫描期间 viewsWelcome 不会显示
+		void vscode.commands.executeCommand('setContext', 'yewindex.repo.isEmpty', false);
 		const startedAt = Date.now();
 
 		const repos = await vscode.window.withProgress(
@@ -831,14 +851,13 @@ export function activate(context: vscode.ExtensionContext) {
 
 		if (cts.token.isCancellationRequested) {
 			output.appendLine('[repo] refresh cancelled (keeping previous results)');
-			repoTreeView.message = undefined;
 			repoTree.refresh();
 			void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingRepos', false);
 			return;
 		}
 
 		repoTree.setState({ roots: config.roots, repos });
-		repoTreeView.message = repos.length === 0 ? 'No repositories found.' : undefined;
+		void vscode.commands.executeCommand('setContext', 'yewindex.repo.isEmpty', repos.length === 0);
 		repoTree.refresh();
 		void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingRepos', false);
 		await saveCachedRepos(signature, repos);
@@ -856,9 +875,8 @@ export function activate(context: vscode.ExtensionContext) {
 			workspaceScanCts?.dispose();
 			workspaceScanCts = undefined;
 			void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', false);
+			void vscode.commands.executeCommand('setContext', 'yewindex.workspace.isEmpty', true);
 			workspaceTree.setState({ roots: [], workspaces: [] });
-			workspaceTreeView.message =
-				'Configure yewindex.workspace.roots to start scanning workspaces.';
 			workspaceTree.refresh();
 			return;
 		}
@@ -877,7 +895,8 @@ export function activate(context: vscode.ExtensionContext) {
 		workspaceScanCts = new vscode.CancellationTokenSource();
 		const cts = workspaceScanCts;
 		void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', true);
-		workspaceTreeView.message = undefined;
+		// 设置 isEmpty 为 false，这样在扫描期间 viewsWelcome 不会显示
+		void vscode.commands.executeCommand('setContext', 'yewindex.workspace.isEmpty', false);
 		const startedAt = Date.now();
 
 		const workspaces = await vscode.window.withProgress(
@@ -903,15 +922,17 @@ export function activate(context: vscode.ExtensionContext) {
 
 		if (cts.token.isCancellationRequested) {
 			output.appendLine('[workspace] refresh cancelled (keeping previous results)');
-			workspaceTreeView.message = undefined;
 			workspaceTree.refresh();
 			void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', false);
 			return;
 		}
 
 		workspaceTree.setState({ roots: config.roots, workspaces });
-		workspaceTreeView.message =
-			workspaces.length === 0 ? 'No workspaces found.' : undefined;
+		void vscode.commands.executeCommand(
+			'setContext',
+			'yewindex.workspace.isEmpty',
+			workspaces.length === 0,
+		);
 		workspaceTree.refresh();
 		void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', false);
 		await saveCachedWorkspaces(signature, workspaces);
@@ -1003,7 +1024,7 @@ export function activate(context: vscode.ExtensionContext) {
 	// Light auto-load: build initial view state without scanning.
 	const initialConfig = getRepoScanConfig();
 	if (initialConfig.roots.length === 0) {
-		repoTreeView.message = 'Configure yewindex.repo.roots to start scanning.';
+		void vscode.commands.executeCommand('setContext', 'yewindex.repo.isEmpty', true);
 	} else {
 		// Optimistic load: show cached results immediately, then refresh in background.
 		void runScan('auto');
@@ -1011,8 +1032,7 @@ export function activate(context: vscode.ExtensionContext) {
 
 	const initialWorkspaceConfig = getWorkspaceScanConfig();
 	if (initialWorkspaceConfig.roots.length === 0) {
-		workspaceTreeView.message =
-			'Configure yewindex.workspace.roots to start scanning workspaces.';
+		void vscode.commands.executeCommand('setContext', 'yewindex.workspace.isEmpty', true);
 	} else {
 		void runWorkspaceScan('auto');
 	}

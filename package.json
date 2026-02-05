@@ -213,6 +213,28 @@
         }
       ]
     },
+    "viewsWelcome": [
+      {
+        "view": "yewindex.repoExplorer",
+        "contents": "未配置扫描目录。\n\n添加目录以扫描 Git 仓库。\n\n[打开设置](command:workbench.action.openSettings?%22yewindex.repo.roots%22)\n[管理扫描目录](command:yewindex.repo.manageRoots)",
+        "when": "!yewindex.repo.hasRoots"
+      },
+      {
+        "view": "yewindex.repoExplorer",
+        "contents": "未找到仓库。\n\n尝试刷新或检查扫描目录配置。\n\n[刷新](command:yewindex.refreshRepositories)\n[管理扫描目录](command:yewindex.repo.manageRoots)",
+        "when": "yewindex.repo.hasRoots && yewindex.repo.isEmpty"
+      },
+      {
+        "view": "yewindex.workspaceExplorer",
+        "contents": "未配置扫描目录。\n\n添加目录以扫描 .code-workspace 文件。\n\n[打开设置](command:workbench.action.openSettings?%22yewindex.workspace.roots%22)\n[管理扫描目录](command:yewindex.workspace.manageRoots)",
+        "when": "!yewindex.workspace.hasRoots"
+      },
+      {
+        "view": "yewindex.workspaceExplorer",
+        "contents": "未找到工作区。\n\n尝试刷新或检查扫描目录配置。\n\n[刷新](command:yewindex.refreshWorkspaces)\n[管理扫描目录](command:yewindex.workspace.manageRoots)",
+        "when": "yewindex.workspace.hasRoots && yewindex.workspace.isEmpty"
+      }
+    ],
     "menus": {
       "commandPalette": [
         {
