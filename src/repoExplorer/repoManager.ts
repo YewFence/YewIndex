@@ -6,6 +6,7 @@ import { getRepoScanConfig } from './settings';
 
 const REPO_CACHE_KEY = 'yewindex.cache.repos.v1';
 const CACHE_VERSION = 1;
+const MAX_CACHE_ITEMS = 1000;
 
 export class RepoManager {
 	private repoScanCts: vscode.CancellationTokenSource | undefined;
@@ -64,11 +65,13 @@ export class RepoManager {
 	}
 
 	private async saveCachedRepos(signature: string, repos: ScannedRepo[]): Promise<void> {
+		// 限制缓存条目数量以防止内存占用过大
+		const cachedRepos = repos.length > MAX_CACHE_ITEMS ? repos.slice(0, MAX_CACHE_ITEMS) : repos;
 		await this.context.globalState.update(REPO_CACHE_KEY, {
 			version: CACHE_VERSION,
 			signature,
 			updatedAt: Date.now(),
-			data: { repos },
+			data: { repos: cachedRepos },
 		});
 	}
 

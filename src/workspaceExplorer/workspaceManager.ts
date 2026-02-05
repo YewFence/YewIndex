@@ -6,6 +6,7 @@ import { getWorkspaceScanConfig } from './settings';
 
 const WORKSPACE_CACHE_KEY = 'yewindex.cache.workspaces.v1';
 const CACHE_VERSION = 1;
+const MAX_CACHE_ITEMS = 1000;
 
 export class WorkspaceManager {
 	private workspaceScanCts: vscode.CancellationTokenSource | undefined;
@@ -63,11 +64,13 @@ export class WorkspaceManager {
 	}
 
 	private async saveCachedWorkspaces(signature: string, workspaces: ScannedWorkspace[]): Promise<void> {
+		// 限制缓存条目数量以防止内存占用过大
+		const cachedWorkspaces = workspaces.length > MAX_CACHE_ITEMS ? workspaces.slice(0, MAX_CACHE_ITEMS) : workspaces;
 		await this.context.globalState.update(WORKSPACE_CACHE_KEY, {
 			version: CACHE_VERSION,
 			signature,
 			updatedAt: Date.now(),
-			data: { workspaces },
+			data: { workspaces: cachedWorkspaces },
 		});
 	}
 
