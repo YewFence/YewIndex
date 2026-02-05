@@ -348,10 +348,15 @@ export async function activate(context: vscode.ExtensionContext) {
 		await vscode.commands.executeCommand('setContext', 'yewindex.workspace.hasRoots', config.roots.length > 0);
 	}
 
-	// 在创建 TreeView 之前等待 hasRoots context 设置完成，避免 viewsWelcome 闪烁
+	// 在创建 TreeView 之前等待所有 context 设置完成，避免 viewsWelcome 闪烁
 	await Promise.all([
 		syncRepoHasRootsContext(),
 		syncWorkspaceHasRootsContext(),
+		// 设置 isRefreshing = true，显示"正在扫描"提示
+		vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingRepos', true),
+		vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', true),
+		// 标记初始化完成，让 viewsWelcome 开始显示
+		vscode.commands.executeCommand('setContext', 'yewindex.initialized', true),
 	]);
 
 	const repoTree = new RepoTreeDataProvider();
@@ -375,8 +380,7 @@ export async function activate(context: vscode.ExtensionContext) {
 	// 初始化路径配置模块
 	initializePathConfig(context);
 
-	void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingRepos', false);
-	void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', false);
+	// isEmpty 初始为 false，扫描完成后会根据结果更新
 	void vscode.commands.executeCommand('setContext', 'yewindex.repo.isEmpty', false);
 	void vscode.commands.executeCommand('setContext', 'yewindex.workspace.isEmpty', false);
 
