@@ -23,7 +23,7 @@ import {
 } from './workspaceExplorer/workspacePreviewProvider';
 import { initializePathConfig } from './pathConfig';
 
-export function activate(context: vscode.ExtensionContext) {
+export async function activate(context: vscode.ExtensionContext) {
 	const output = vscode.window.createOutputChannel('YewIndex');
 	context.subscriptions.push(output);
 
@@ -337,6 +337,23 @@ export function activate(context: vscode.ExtensionContext) {
 		}
 	}
 
+	// 定义 hasRoots context 同步函数（需要在 TreeView 创建之前调用）
+	async function syncRepoHasRootsContext(): Promise<void> {
+		const config = getRepoScanConfig();
+		await vscode.commands.executeCommand('setContext', 'yewindex.repo.hasRoots', config.roots.length > 0);
+	}
+
+	async function syncWorkspaceHasRootsContext(): Promise<void> {
+		const config = getWorkspaceScanConfig();
+		await vscode.commands.executeCommand('setContext', 'yewindex.workspace.hasRoots', config.roots.length > 0);
+	}
+
+	// 在创建 TreeView 之前等待 hasRoots context 设置完成，避免 viewsWelcome 闪烁
+	await Promise.all([
+		syncRepoHasRootsContext(),
+		syncWorkspaceHasRootsContext(),
+	]);
+
 	const repoTree = new RepoTreeDataProvider();
 	const repoTreeView = vscode.window.createTreeView('yewindex.repoExplorer', {
 		treeDataProvider: repoTree,
@@ -367,29 +384,17 @@ export function activate(context: vscode.ExtensionContext) {
 		void vscode.commands.executeCommand('setContext', 'yewindex.openTargetWindow', getOpenTargetWindow());
 	}
 
-	function syncRepoHasRootsContext(): void {
-		const config = getRepoScanConfig();
-		void vscode.commands.executeCommand('setContext', 'yewindex.repo.hasRoots', config.roots.length > 0);
-	}
-
-	function syncWorkspaceHasRootsContext(): void {
-		const config = getWorkspaceScanConfig();
-		void vscode.commands.executeCommand('setContext', 'yewindex.workspace.hasRoots', config.roots.length > 0);
-	}
-
 	syncOpenTargetWindowContext();
-	syncRepoHasRootsContext();
-	syncWorkspaceHasRootsContext();
 	context.subscriptions.push(
 		vscode.workspace.onDidChangeConfiguration((e) => {
 			if (e.affectsConfiguration('yewindex.open.targetWindow')) {
 				syncOpenTargetWindowContext();
 			}
 			if (e.affectsConfiguration('yewindex.repo.roots')) {
-				syncRepoHasRootsContext();
+				void syncRepoHasRootsContext();
 			}
 			if (e.affectsConfiguration('yewindex.workspace.roots')) {
-				syncWorkspaceHasRootsContext();
+				void syncWorkspaceHasRootsContext();
 			}
 		}),
 	);
