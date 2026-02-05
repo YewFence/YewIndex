@@ -18,9 +18,9 @@ export interface CommandRegistryDependencies {
 	repoTree: RepoTreeDataProvider;
 	workspaceTree: WorkspaceTreeDataProvider;
 	recentTree: RecentTreeDataProvider;
-	repoTreeView: vscode.TreeView<any>;
-	workspaceTreeView: vscode.TreeView<any>;
-	recentTreeView: vscode.TreeView<any>;
+	repoTreeView: vscode.TreeView<vscode.TreeItem>;
+	workspaceTreeView: vscode.TreeView<vscode.TreeItem>;
+	recentTreeView: vscode.TreeView<vscode.TreeItem>;
 	repoManager: RepoManager;
 	workspaceManager: WorkspaceManager;
 	recentManager: RecentManager;

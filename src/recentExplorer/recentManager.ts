@@ -10,7 +10,7 @@ export class RecentManager {
 	constructor(
 		private readonly context: vscode.ExtensionContext,
 		private readonly treeDataProvider: RecentTreeDataProvider,
-		private readonly treeView: vscode.TreeView<unknown>
+		private readonly treeView: vscode.TreeView<vscode.TreeItem>
 	) {}
 
 	private asRecentKind(value: unknown): RecentKind | undefined {
