@@ -83,6 +83,25 @@ export class WorkspaceManager {
 		this.workspaceScanCts?.cancel();
 	}
 
+	public loadFromCache(): void {
+		const config = getWorkspaceScanConfig();
+		if (config.roots.length === 0) {
+			void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', false);
+			void vscode.commands.executeCommand('setContext', 'yewindex.workspace.isEmpty', true);
+			this.treeDataProvider.setState({ roots: [], workspaces: [] });
+			this.treeDataProvider.refresh();
+			return;
+		}
+		const signature = this.workspaceConfigSignature(config);
+		const cached = this.loadCachedWorkspaces(signature);
+		if (cached) {
+			this.treeDataProvider.setState({ roots: config.roots, workspaces: cached });
+			void vscode.commands.executeCommand('setContext', 'yewindex.workspace.isEmpty', cached.length === 0);
+		}
+		this.treeDataProvider.refresh();
+		void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', false);
+	}
+
 	public async scan(origin: 'auto' | 'manual'): Promise<void> {
 		const config = getWorkspaceScanConfig();
 		if (config.roots.length === 0) {

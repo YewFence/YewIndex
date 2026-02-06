@@ -44,5 +44,11 @@
   "config.workspace.itemActivation.description": "在树中点击工作区项目时的行为。'preview' 点击预览，双击打开。'open' 立即打开。'previewOnly' 始终预览（使用右键菜单打开）。",
   "config.open.targetWindow.description": "打开仓库/工作区的位置。'newWindow' 在新 VS Code 窗口中打开。'currentWindow' 重用当前窗口。'auto' 让 VS Code 根据用户设置决定。",
   "config.interaction.doubleClickMs.description": "双击检测阈值（毫秒），用于树项目激活。",
-  "config.recent.maxItems.description": "保留的最近条目的最大数量（包括仓库和工作区）。"
+  "config.recent.maxItems.description": "保留的最近条目的最大数量（包括仓库和工作区）。",
+  "config.refresh.mode.description": "控制资源管理器视图的自动刷新时机。",
+  "config.refresh.mode.onOpen": "打开窗口时扫描一次，之后手动刷新。（默认）",
+  "config.refresh.mode.manual": "永不自动扫描，启动时只加载缓存结果。",
+  "config.refresh.mode.interval": "打开时扫描一次，之后按固定间隔刷新（见 `#yewindex.refresh.intervalMinutes#`）。",
+  "config.refresh.mode.onFocus": "每次 VS Code 窗口获得焦点时自动刷新。",
+  "config.refresh.intervalMinutes.description": "当 `#yewindex.refresh.mode#` 设为 `interval` 时的刷新间隔（分钟）。"
 }

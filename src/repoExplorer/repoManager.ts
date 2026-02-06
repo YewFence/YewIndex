@@ -84,6 +84,25 @@ export class RepoManager {
 		this.repoScanCts?.cancel();
 	}
 
+	public loadFromCache(): void {
+		const config = getRepoScanConfig();
+		if (config.roots.length === 0) {
+			void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingRepos', false);
+			void vscode.commands.executeCommand('setContext', 'yewindex.repo.isEmpty', true);
+			this.treeDataProvider.setState({ roots: [], repos: [] });
+			this.treeDataProvider.refresh();
+			return;
+		}
+		const signature = this.repoConfigSignature(config);
+		const cached = this.loadCachedRepos(signature);
+		if (cached) {
+			this.treeDataProvider.setState({ roots: config.roots, repos: cached });
+			void vscode.commands.executeCommand('setContext', 'yewindex.repo.isEmpty', cached.length === 0);
+		}
+		this.treeDataProvider.refresh();
+		void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingRepos', false);
+	}
+
 	public async scan(origin: 'auto' | 'manual'): Promise<void> {
 		const config = getRepoScanConfig();
 		if (config.roots.length === 0) {

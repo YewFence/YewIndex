@@ -466,6 +466,25 @@
           "minimum": 1,
           "maximum": 200,
           "description": "%config.recent.maxItems.description%"
+        },
+        "yewindex.refresh.mode": {
+          "type": "string",
+          "enum": ["onOpen", "manual", "interval", "onFocus"],
+          "default": "onOpen",
+          "markdownDescription": "%config.refresh.mode.description%",
+          "enumDescriptions": [
+            "%config.refresh.mode.onOpen%",
+            "%config.refresh.mode.manual%",
+            "%config.refresh.mode.interval%",
+            "%config.refresh.mode.onFocus%"
+          ]
+        },
+        "yewindex.refresh.intervalMinutes": {
+          "type": "number",
+          "default": 30,
+          "minimum": 1,
+          "maximum": 1440,
+          "markdownDescription": "%config.refresh.intervalMinutes.description%"
         }
       }
     }

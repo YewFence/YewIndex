@@ -14,6 +14,7 @@ import { initializePathConfig } from './pathConfig';
 import { OpenStrategyManager } from './common/openStrategy';
 import { ActivationHandler } from './common/activationHandler';
 import { CommandRegistry } from './commands/commandRegistry';
+import { RefreshScheduler } from './common/refreshScheduler';
 
 export async function activate(context: vscode.ExtensionContext) {
 	const output = vscode.window.createOutputChannel('YewIndex');
@@ -139,8 +140,18 @@ export async function activate(context: vscode.ExtensionContext) {
 	})();
 
 	// Auto-scans
-	void repoManager.scan('auto');
-	void workspaceManager.scan('auto');
+	const refreshScheduler = new RefreshScheduler(
+		() => {
+			void repoManager.scan('auto');
+			void workspaceManager.scan('auto');
+		},
+		() => {
+			repoManager.loadFromCache();
+			workspaceManager.loadFromCache();
+		},
+	);
+	refreshScheduler.start();
+	context.subscriptions.push(refreshScheduler);
 }
 
 export function deactivate() {}
