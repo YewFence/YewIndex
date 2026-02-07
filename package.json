@@ -2,22 +2,191 @@
   "name": "yewindex",
   "displayName": "YewIndex",
   "description": "Project & Workspace Explorer",
-  "version": "0.0.1",
+  "version": "0.3.0",
   "engines": {
     "vscode": "^1.108.1"
   },
   "categories": [
     "Other"
   ],
-  "activationEvents": [],
   "main": "./out/extension.js",
+  "activationEvents": [
+    "onView:yewindex.repoExplorer",
+    "onView:yewindex.workspaceExplorer",
+    "onCommand:yewindex.scanRepositories",
+    "onCommand:yewindex.refreshRepositories",
+    "onCommand:yewindex.refreshViews",
+    "onCommand:yewindex.openRepository",
+    "onCommand:yewindex.addRepoToWorkspace",
+    "onCommand:yewindex.scanWorkspaces",
+    "onCommand:yewindex.refreshWorkspaces",
+    "onCommand:yewindex.previewWorkspace",
+    "onCommand:yewindex.openWorkspace",
+    "onCommand:yewindex.focusRepositoriesView",
+    "onCommand:yewindex.focusWorkspacesView"
+  ],
   "contributes": {
     "commands": [
       {
-        "command": "yewindex.helloWorld",
-        "title": "Hello World"
+        "command": "yewindex.scanRepositories",
+        "title": "Scan Repositories",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.refreshRepositories",
+        "title": "Refresh Repositories",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.refreshViews",
+        "title": "Refresh Views",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.openRepository",
+        "title": "Open Repository",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.addRepoToWorkspace",
+        "title": "Add Repo to Workspace",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.scanWorkspaces",
+        "title": "Scan Workspaces",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.refreshWorkspaces",
+        "title": "Refresh Workspaces",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.previewWorkspace",
+        "title": "Preview Workspace",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.openWorkspace",
+        "title": "Open Workspace",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.focusRepositoriesView",
+        "title": "Focus Repositories View",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.focusWorkspacesView",
+        "title": "Focus Workspaces View",
+        "category": "YewIndex"
       }
-    ]
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "yewindex",
+          "title": "YewIndex",
+          "icon": "resources/yewindex.svg"
+        }
+      ]
+    },
+    "views": {
+      "yewindex": [
+        {
+          "id": "yewindex.repoExplorer",
+          "icon": "$(folder-library)",
+          "name": "Repos"
+        },
+        {
+          "id": "yewindex.workspaceExplorer",
+          "icon": "$(file-code)",
+          "name": "Workspaces"
+        }
+      ]
+    },
+    "menus": {
+      "view/item/context": [
+        {
+          "command": "yewindex.openRepository",
+          "when": "view == yewindex.repoExplorer && viewItem == yewindex.repo",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.addRepoToWorkspace",
+          "when": "view == yewindex.repoExplorer && viewItem == yewindex.repo",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.openWorkspace",
+          "when": "view == yewindex.workspaceExplorer && viewItem == yewindex.workspace",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "YewIndex",
+      "properties": {
+        "yewindex.repo.roots": {
+          "type": "array",
+          "default": [],
+          "description": "Directories to scan for Git repositories.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "yewindex.repo.exclude": {
+          "type": "array",
+          "default": [
+            ".git",
+            "node_modules",
+            ".venv",
+            ".mypy_cache",
+            ".pytest_cache",
+            "dist",
+            "out",
+            "build",
+            "target"
+          ],
+          "description": "Directory names to exclude during repository scanning.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "yewindex.repo.showNested": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether to include nested Git repositories during scanning."
+        },
+        "yewindex.workspace.roots": {
+          "type": "array",
+          "default": [],
+          "description": "Directories to scan for VSCode .code-workspace files.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "yewindex.workspace.exclude": {
+          "type": "array",
+          "default": [
+            ".git",
+            "node_modules",
+            ".venv",
+            ".mypy_cache",
+            ".pytest_cache",
+            "dist",
+            "out",
+            "build",
+            "target"
+          ],
+          "description": "Directory names to exclude during workspace scanning.",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
   },
   "scripts": {
     "vscode:prepublish": "pnpm run compile",
@@ -26,6 +195,9 @@
     "pretest": "pnpm run compile && pnpm run lint",
     "lint": "eslint src",
     "test": "vscode-test"
+  },
+  "dependencies": {
+    "jsonc-parser": "^3.3.1"
   },
   "devDependencies": {
     "@types/vscode": "^1.108.1",

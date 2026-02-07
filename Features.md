@@ -122,13 +122,16 @@
 
 ---
 
-## 🌱 可扩展方向（未来，但不现在）
+## 🌱 可扩展方向
 
+* 友善的路径配置页（唤起原生explorer）
+* Workspace 预览文件 md 高亮，增加配置允许其在主窗口打开
+* 尝试识别项目语言
+* 直观的刷新按钮
 * 最近打开的 repo / workspace
 * 易于使用的workspace文件编辑功能
 * Repo metadata（语言、大小、最近修改）
 * Repo ↔ Workspace 关联提示
-* Webview Dashboard 模式
 * Workspace 模板 / 快速生成
 
 ---

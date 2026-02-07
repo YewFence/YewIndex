@@ -66,6 +66,7 @@
 ### Milestone C：统一总控台体验（v0.3）
 
 目标体验：我不离开 YewIndex 视图，就能完成 "找项目/找 workspace/打开/拼 workspace"。
+在左侧主侧栏新增图标，自己占据一个完整的侧栏窗口
 
 - 左侧视图分区
   - 上：Repo Tree
