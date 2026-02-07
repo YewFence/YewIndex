@@ -1,8 +1,14 @@
 {
   "name": "yewindex",
   "displayName": "YewIndex",
+  "icon": "resources/marketplace-logo.png",
   "description": "Project & Workspace Explorer",
-  "version": "0.3.0",
+  "version": "0.4.0",
+  "publisher": "yewfence",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YewFence/YewIndex"
+  },
   "engines": {
     "vscode": "^1.108.1"
   },
@@ -10,38 +16,7 @@
     "Other"
   ],
   "l10n": "./l10n",
-  "main": "./out/extension.js",
-  "activationEvents": [
-    "onView:yewindex.repoExplorer",
-    "onView:yewindex.workspaceExplorer",
-    "onView:yewindex.recentExplorer",
-    "onCommand:yewindex.scanRepositories",
-    "onCommand:yewindex.refreshRepositories",
-    "onCommand:yewindex.refreshViews",
-    "onCommand:yewindex.cancelRefreshRepositories",
-    "onCommand:yewindex.openRepository",
-    "onCommand:yewindex.addRepoToWorkspace",
-    "onCommand:yewindex.scanWorkspaces",
-    "onCommand:yewindex.refreshWorkspaces",
-    "onCommand:yewindex.cancelRefreshWorkspaces",
-    "onCommand:yewindex.previewWorkspace",
-    "onCommand:yewindex.openWorkspace",
-    "onCommand:yewindex.openRecent",
-    "onCommand:yewindex.openInNewWindow",
-    "onCommand:yewindex.openInCurrentWindow",
-    "onCommand:yewindex.removeRecent",
-    "onCommand:yewindex.clearRecents",
-    "onCommand:yewindex.focusRepositoriesView",
-    "onCommand:yewindex.focusWorkspacesView",
-    "onCommand:yewindex.openInTerminal",
-    "onCommand:yewindex.copyPath",
-    "onCommand:yewindex.repo.manageRoots",
-    "onCommand:yewindex.workspace.manageRoots",
-    "onCommand:yewindex.repo.addRoot",
-    "onCommand:yewindex.workspace.addRoot",
-    "onCommand:yewindex.repo.removeRoot",
-    "onCommand:yewindex.workspace.removeRoot"
-  ],
+  "main": "./dist/extension.js",
   "contributes": {
     "commands": [
       {
@@ -96,6 +71,11 @@
       {
         "command": "yewindex.previewWorkspace",
         "title": "%command.previewWorkspace%",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.previewRepository",
+        "title": "%command.previewRepository%",
         "category": "YewIndex"
       },
       {
@@ -184,6 +164,12 @@
         "title": "%command.workspace.removeRoot%",
         "category": "YewIndex",
         "icon": "$(remove)"
+      },
+      {
+        "command": "yewindex.search",
+        "title": "%command.search%",
+        "category": "YewIndex",
+        "icon": "$(search)"
       }
     ],
     "viewsContainers": {
@@ -249,6 +235,10 @@
     "menus": {
       "commandPalette": [
         {
+          "command": "yewindex.previewRepository",
+          "when": "false"
+        },
+        {
           "command": "yewindex.openInNewWindow",
           "when": "false"
         },
@@ -309,6 +299,11 @@
           "group": "navigation"
         },
         {
+          "command": "yewindex.previewRepository",
+          "when": "view == yewindex.repoExplorer && viewItem == yewindex.repo",
+          "group": "navigation"
+        },
+        {
           "command": "yewindex.openInCurrentWindow",
           "when": "view == yewindex.repoExplorer && viewItem == yewindex.repo && (yewindex.openTargetWindow == 'newWindow' || yewindex.openTargetWindow == 'auto')",
           "group": "navigation"
@@ -335,6 +330,11 @@
         },
         {
           "command": "yewindex.openWorkspace",
+          "when": "view == yewindex.workspaceExplorer && viewItem == yewindex.workspace",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.previewWorkspace",
           "when": "view == yewindex.workspaceExplorer && viewItem == yewindex.workspace",
           "group": "navigation"
         },
@@ -491,29 +491,65 @@
           "minimum": 1,
           "maximum": 200,
           "description": "%config.recent.maxItems.description%"
+        },
+        "yewindex.refresh.mode": {
+          "type": "string",
+          "enum": ["onOpen", "manual", "interval", "onFocus"],
+          "default": "onOpen",
+          "markdownDescription": "%config.refresh.mode.description%",
+          "enumDescriptions": [
+            "%config.refresh.mode.onOpen%",
+            "%config.refresh.mode.manual%",
+            "%config.refresh.mode.interval%",
+            "%config.refresh.mode.onFocus%"
+          ]
+        },
+        "yewindex.refresh.intervalMinutes": {
+          "type": "number",
+          "default": 30,
+          "minimum": 1,
+          "maximum": 1440,
+          "markdownDescription": "%config.refresh.intervalMinutes.description%"
+        },
+        "yewindex.view.rememberExpandState": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.view.rememberExpandState.description%"
         }
       }
-    }
+    },
+    "keybindings": [
+      {
+        "command": "yewindex.search",
+        "key": "ctrl+alt+p",
+        "mac": "cmd+alt+p"
+      }
+    ]
   },
   "scripts": {
-    "vscode:prepublish": "pnpm run compile",
-    "compile": "tsc -p ./",
-    "watch": "tsc -watch -p ./",
-    "pretest": "pnpm run compile && pnpm run lint",
+    "vscode:prepublish": "pnpm run build",
+    "compile": "node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "build": "node esbuild.js --production",
+    "check-types": "tsc --noEmit",
+    "pretest": "pnpm run check-types && pnpm run compile && pnpm run lint",
     "lint": "eslint src",
-    "test": "vscode-test"
+    "test": "vscode-test",
+    "package": "vsce package --no-dependencies"
   },
   "dependencies": {
     "jsonc-parser": "^3.3.1"
   },
   "devDependencies": {
-    "@types/vscode": "^1.108.1",
     "@types/mocha": "^10.0.10",
     "@types/node": "22.x",
-    "typescript-eslint": "^8.54.0",
+    "@types/vscode": "^1.108.1",
+    "@vscode/test-cli": "^0.0.12",
+    "@vscode/test-electron": "^2.5.2",
+    "@vscode/vsce": "^3.7.1",
+    "esbuild": "^0.27.2",
     "eslint": "^9.39.2",
     "typescript": "^5.9.3",
-    "@vscode/test-cli": "^0.0.12",
-    "@vscode/test-electron": "^2.5.2"
+    "typescript-eslint": "^8.54.0"
   }
 }

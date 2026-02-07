@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
-import * as fs from 'fs';
+import { fileExists } from '../common/utils';
 
 type ConfigScope = 'repo' | 'workspace';
 
@@ -149,19 +149,18 @@ async function addRootManually(scope: ConfigScope) {
 	const paths = input.split(/[;,]/).map(p => p.trim()).filter(Boolean);
 	const currentRoots = getCurrentRoots(scope);
 
-	// 检查路径是否存在
+	// 规范化路径并异步检查是否存在
+	const normalizedPaths = paths.map(normalizeRoot);
 	const nonExistentPaths: string[] = [];
-	const normalizedPaths = paths.map(p => {
-		const normalized = normalizeRoot(p);
-		try {
-			if (!fs.existsSync(normalized)) {
-				nonExistentPaths.push(p);
+
+	await Promise.all(
+		normalizedPaths.map(async (normalized, index) => {
+			const exists = await fileExists(normalized);
+			if (!exists) {
+				nonExistentPaths.push(paths[index]);
 			}
-		} catch {
-			nonExistentPaths.push(p);
-		}
-		return normalized;
-	});
+		})
+	);
 
 	// 检查重复
 	const duplicates = normalizedPaths.filter(p =>

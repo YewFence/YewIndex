@@ -9,6 +9,7 @@
   "command.refreshWorkspaces": "Refresh Workspaces",
   "command.cancelRefreshWorkspaces": "Cancel Workspaces Refresh",
   "command.previewWorkspace": "Preview Workspace",
+  "command.previewRepository": "Preview Repository",
   "command.openWorkspace": "Open Workspace",
   "command.openRecent": "Open Recent",
   "command.openInNewWindow": "Open in New Window",
@@ -25,6 +26,7 @@
   "command.workspace.addRoot": "Add Workspace Scan Directory",
   "command.repo.removeRoot": "Remove Repository Scan Directory",
   "command.workspace.removeRoot": "Remove Workspace Scan Directory",
+  "command.search": "Search",
   "view.repoExplorer": "Repos",
   "view.workspaceExplorer": "Workspaces",
   "view.recentExplorer": "Recent",
@@ -44,5 +46,12 @@
   "config.workspace.itemActivation.description": "How workspace items behave when clicked in the tree. 'preview' previews on click and opens on double-click. 'open' opens immediately. 'previewOnly' always previews (use context menu to open).",
   "config.open.targetWindow.description": "Where to open repositories/workspaces. 'newWindow' opens in a new VS Code window. 'currentWindow' reuses the current window. 'auto' lets VS Code decide based on user settings.",
   "config.interaction.doubleClickMs.description": "Double-click detection threshold in milliseconds (used for tree item activation).",
-  "config.recent.maxItems.description": "Maximum number of recent entries to keep (mixed repos and workspaces)."
+  "config.recent.maxItems.description": "Maximum number of recent entries to keep (mixed repos and workspaces).",
+  "config.refresh.mode.description": "Controls when the explorer views are automatically refreshed.",
+  "config.refresh.mode.onOpen": "Scan once when the window opens, then refresh manually. (Default)",
+  "config.refresh.mode.manual": "Never scan automatically. Only load cached results on startup.",
+  "config.refresh.mode.interval": "Scan on open, then refresh at a fixed interval (see `#yewindex.refresh.intervalMinutes#`).",
+  "config.refresh.mode.onFocus": "Scan every time the VS Code window regains focus.",
+  "config.refresh.intervalMinutes.description": "Refresh interval in minutes when `#yewindex.refresh.mode#` is set to `interval`.",
+  "config.view.rememberExpandState.description": "Remember the expand/collapse state of tree items across sessions."
 }

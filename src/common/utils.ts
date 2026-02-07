@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
+import * as fsp from 'fs/promises';
 
 export function asObject(value: unknown): Record<string, unknown> | undefined {
 	if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -42,3 +43,24 @@ export async function toTerminalCwd(p: string): Promise<string> {
 		return p;
 	}
 }
+
+export async function fileExists(p: string): Promise<boolean> {
+	try {
+		await fsp.stat(p);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/** 格式化日志行，带时间戳和主题标签 */
+export function formatLog(topic: string, msg: string): string {
+	const ts = new Date().toISOString().slice(11, 23); // "HH:mm:ss.SSS"
+	return `${ts} [${topic}] ${msg}`;
+}
+
+export type ScanStats = {
+	dirsScanned: number;
+	errorCount: number;
+	timedOut: boolean;
+};

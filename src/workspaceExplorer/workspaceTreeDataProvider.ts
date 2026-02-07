@@ -27,6 +27,7 @@ class WorkspaceTreeItem extends vscode.TreeItem {
 		resourceUri?: vscode.Uri;
 		children?: WorkspaceTreeItem[];
 		contextValue?: string;
+		iconPath?: vscode.ThemeIcon;
 	}) {
 		super(opts.label, opts.collapsibleState);
 		this.kind = opts.kind;
@@ -37,6 +38,7 @@ class WorkspaceTreeItem extends vscode.TreeItem {
 		this.command = opts.command;
 		this.resourceUri = opts.resourceUri;
 		this.contextValue = opts.contextValue;
+		this.iconPath = opts.iconPath;
 		this._children = opts.children ?? [];
 	}
 
@@ -54,7 +56,12 @@ function labelForRoot(root: string): string {
 	return resolved;
 }
 
-function getOrCreateFolder(parent: WorkspaceTreeItem, segment: string): WorkspaceTreeItem {
+function getOrCreateFolder(
+	parent: WorkspaceTreeItem,
+	segment: string,
+	folderPath: string,
+	collapsibleState = vscode.TreeItemCollapsibleState.Collapsed,
+): WorkspaceTreeItem {
 	const existing = parent.children.find((c) => c.kind === 'folder' && c.textLabel === segment);
 	if (existing) {
 		return existing;
@@ -62,7 +69,8 @@ function getOrCreateFolder(parent: WorkspaceTreeItem, segment: string): Workspac
 	const folder = new WorkspaceTreeItem({
 		kind: 'folder',
 		label: segment,
-		collapsibleState: vscode.TreeItemCollapsibleState.Collapsed,
+		collapsibleState,
+		fsPath: folderPath,
 		contextValue: 'yewindex.folder',
 		children: [],
 	});
@@ -87,6 +95,17 @@ function sortChildren(items: WorkspaceTreeItem[]): void {
 	}
 }
 
+function collectCollapsiblePaths(items: WorkspaceTreeItem[], out: Set<string>): void {
+	for (const item of items) {
+		if ((item.kind === 'root' || item.kind === 'folder') && item.fsPath) {
+			out.add(item.fsPath);
+		}
+		if (item.children.length > 0) {
+			collectCollapsiblePaths(item.children, out);
+		}
+	}
+}
+
 export class WorkspaceTreeDataProvider
 	implements vscode.TreeDataProvider<WorkspaceTreeItem>
 {
@@ -97,6 +116,16 @@ export class WorkspaceTreeDataProvider
 
 	private state: WorkspaceTreeState = { roots: [], workspaces: [] };
 	private rootItems: WorkspaceTreeItem[] = [];
+	private resolveState?: (fsPath: string, defaultState: vscode.TreeItemCollapsibleState) => vscode.TreeItemCollapsibleState;
+	private pruneState?: (validPaths: Set<string>) => void;
+
+	public setExpandStateHooks(
+		resolver: (fsPath: string, defaultState: vscode.TreeItemCollapsibleState) => vscode.TreeItemCollapsibleState,
+		pruner: (validPaths: Set<string>) => void,
+	): void {
+		this.resolveState = resolver;
+		this.pruneState = pruner;
+	}
 
 	public setState(next: WorkspaceTreeState): void {
 		this.state = next;
@@ -139,7 +168,7 @@ export class WorkspaceTreeDataProvider
 				label: labelForRoot(root),
 				description: root,
 				tooltip: root,
-				collapsibleState: vscode.TreeItemCollapsibleState.Expanded,
+				collapsibleState: this.resolveState?.(root, vscode.TreeItemCollapsibleState.Expanded) ?? vscode.TreeItemCollapsibleState.Expanded,
 				fsPath: root,
 				children: [],
 				contextValue: 'yewindex.root',
@@ -159,7 +188,11 @@ export class WorkspaceTreeDataProvider
 			let parent = rootItem;
 			if (segments.length > 1) {
 				for (const seg of segments.slice(0, -1)) {
-					parent = getOrCreateFolder(parent, seg);
+					const parentPath = parent.fsPath ?? ws.scanRoot;
+					const folderPath = path.join(parentPath, seg);
+					const folderState = this.resolveState?.(folderPath, vscode.TreeItemCollapsibleState.Collapsed)
+						?? vscode.TreeItemCollapsibleState.Collapsed;
+					parent = getOrCreateFolder(parent, seg, folderPath, folderState);
 				}
 			}
 
@@ -171,7 +204,7 @@ export class WorkspaceTreeDataProvider
 				tooltip: ws.workspaceFile,
 				collapsibleState: vscode.TreeItemCollapsibleState.None,
 				fsPath: ws.workspaceFile,
-				resourceUri: vscode.Uri.file(ws.workspaceFile),
+				iconPath: new vscode.ThemeIcon('file-code'),
 				command: {
 					command: 'yewindex.activateWorkspaceItem',
 					title: vscode.l10n.t('Activate Workspace'),
@@ -184,6 +217,13 @@ export class WorkspaceTreeDataProvider
 
 		const rootItems = Array.from(rootMap.values());
 		sortChildren(rootItems);
+
+		if (this.pruneState) {
+			const validPaths = new Set<string>();
+			collectCollapsiblePaths(rootItems, validPaths);
+			this.pruneState(validPaths);
+		}
+
 		return rootItems;
 	}
 }
