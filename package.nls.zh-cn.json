@@ -9,6 +9,7 @@
   "command.refreshWorkspaces": "刷新工作区",
   "command.cancelRefreshWorkspaces": "取消工作区刷新",
   "command.previewWorkspace": "预览工作区",
+  "command.previewRepository": "预览仓库",
   "command.openWorkspace": "打开工作区",
   "command.openRecent": "打开最近",
   "command.openInNewWindow": "在新窗口中打开",

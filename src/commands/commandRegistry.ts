@@ -99,6 +99,7 @@ export class CommandRegistry {
 				if (activation === 'doubleClick') {
 					const key = this.deps.activationHandler.createRepoKey(repoPath);
 					if (!this.deps.activationHandler.isDoubleClick(key)) {
+						await vscode.commands.executeCommand('yewindex.previewRepository', repoPath);
 						return;
 					}
 				}

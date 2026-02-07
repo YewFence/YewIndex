@@ -6,6 +6,7 @@ import { RepoManager } from './repoExplorer/repoManager';
 import { WorkspaceTreeDataProvider } from './workspaceExplorer/workspaceTreeDataProvider';
 import { WorkspaceManager } from './workspaceExplorer/workspaceManager';
 import { WorkspacePreviewManager } from './workspaceExplorer/workspacePreviewManager';
+import { RepoPreviewManager } from './repoExplorer/repoPreviewManager';
 
 import { RecentTreeDataProvider } from './recentExplorer/recentTreeDataProvider';
 import { RecentManager } from './recentExplorer/recentManager';
@@ -51,6 +52,7 @@ export async function activate(context: vscode.ExtensionContext) {
 	const openStrategyManager = new OpenStrategyManager(recentManager);
 	const activationHandler = new ActivationHandler();
 	const workspacePreviewManager = new WorkspacePreviewManager(context, output);
+	const repoPreviewManager = new RepoPreviewManager(context, output);
 
 	// --- 4. Initial Context Setup ---
 
@@ -91,10 +93,13 @@ export async function activate(context: vscode.ExtensionContext) {
 		}),
 	);
 
-	// --- 6. Register Workspace Preview Provider ---
+	// --- 6. Register Preview Providers ---
 
 	workspacePreviewManager.registerProvider();
 	context.subscriptions.push(workspacePreviewManager.registerPreviewCommand());
+
+	repoPreviewManager.registerProvider();
+	context.subscriptions.push(repoPreviewManager.registerPreviewCommand());
 
 	// --- 7. Register All Commands ---
 

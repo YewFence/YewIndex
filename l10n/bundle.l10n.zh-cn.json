@@ -61,5 +61,11 @@
   "Remove {0} scan directory": "移除{0}扫描目录",
   "Select directory to remove": "选择要移除的目录",
   "Directory not found: {0}": "未找到目录: {0}",
-  "Removed: {0}": "已移除: {0}"
+  "Removed: {0}": "已移除: {0}",
+  "Repository Preview": "仓库预览",
+  "Missing repository path.": "缺少仓库路径。",
+  "Repository path: {0}": "仓库路径: {0}",
+  "This repository does not have a README file.": "该仓库没有 README 文件。",
+  "Open the repository to explore its contents.": "请打开仓库以查看详细内容。",
+  "Tip: double-click the item in the tree to open this repository.": "提示：双击树中的项目以打开此仓库。"
 }

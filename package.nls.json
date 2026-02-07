@@ -9,6 +9,7 @@
   "command.refreshWorkspaces": "Refresh Workspaces",
   "command.cancelRefreshWorkspaces": "Cancel Workspaces Refresh",
   "command.previewWorkspace": "Preview Workspace",
+  "command.previewRepository": "Preview Repository",
   "command.openWorkspace": "Open Workspace",
   "command.openRecent": "Open Recent",
   "command.openInNewWindow": "Open in New Window",
