@@ -2,6 +2,8 @@
 
 [English](./README.md) | [简体中文](./README.zh-cn.md)
 
+[![Visual Studio Marketplace Version](https://img.shields.io/visual-studio-marketplace/v/yewfence.yewindex)](https://marketplace.visualstudio.com/items?itemName=yewfence.yewindex)
+
 🌲 **YewIndex** 是一个 Visual Studio Code 扩展，帮助你集中浏览本地的 Git 仓库与 VS Code 工作区 (Workspace)。
 
 告别在文件资源管理器中反复点击查找项目的日子。YewIndex 为你在 VSCode 内部提供一个清晰的树状视图，展示所有扫描到的项目，让你不需要离开 VSCode ，只需一次点击即可快速切换项目/工作区。
@@ -40,7 +42,7 @@
 
 ## 🚀 快速开始
 
-1.  安装本扩展
+1.  从 [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=yewfence.yewindex) 安装本扩展。
 2.  点击左侧 Activity Bar 中的 **YewIndex** 图标。
 3.  在 **Repositories** 与 **Workspaces** 视图中根据引导配置你的项目文件夹。
 4.  等待扫描完成，享受内置在 VSCode 井井有条的项目视图！

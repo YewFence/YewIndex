@@ -2,6 +2,8 @@
 
 [English](./README.md) | [简体中文](./README.zh-cn.md)
 
+[![Visual Studio Marketplace Version](https://img.shields.io/visual-studio-marketplace/v/yewfence.yewindex)](https://marketplace.visualstudio.com/items?itemName=yewfence.yewindex)
+
 🌲 **YewIndex** is a Visual Studio Code extension that helps you centralize and browse your local Git repositories and VS Code Workspaces.
 
 Say goodbye to clicking through your file explorer to find projects. YewIndex provides a clear tree view of all scanned projects in VS Code, allowing you to quickly switch projects/workspaces with a single click without leaving your editor.
@@ -41,7 +43,7 @@ Say goodbye to clicking through your file explorer to find projects. YewIndex pr
 
 ## 🚀 Quick Start
 
-1.  Install the extension.
+1.  Install the extension from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=yewfence.yewindex).
 2.  Click the **YewIndex** icon in the Activity Bar on the left.
 3.  Follow the guidance in the **Repositories** and **Workspaces** views to configure your project folders.
 4.  Wait for the scan to complete and enjoy an organized project view built right into VS Code!
