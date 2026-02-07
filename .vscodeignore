@@ -38,16 +38,17 @@ tmp*
 # 开发文档
 # ========================================
 .github/**/
-AGENTs.md
+AGENTS.md
 CLAUDE.md
 DevelopmentPath.md
 changelog.md
 Features.md
+README.zh-cn.md
 pnpm-workspace.yaml
 
 # ========================================
 # 资源文件（未使用）
 # ========================================
-resources/marketplace-logo-origin.webp
+resources/Marketplace-logo-origin.webp
 resources/repo.svg
 resources/search.svg
