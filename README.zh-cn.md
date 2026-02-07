@@ -13,7 +13,8 @@
 ### 🌳 Git 仓库浏览器 (Repo Explorer)
 *   **递归扫描**：配置多个根目录（例如 `~/Projects`, `D:\Work`），YewIndex 会递归查找其中所有的 Git 仓库。
 *   **智能识别**：自动识别 `.git` 目录和 `.git` 文件（支持 submodule 和 worktree）。
-*   **树状视图**：以整洁的层级树状结构展示你的仓库。
+*   **树状视图**：以整洁的层级树状结构展示你的仓库，支持**展开状态记忆**。
+*   **仓库预览**：支持快速预览仓库README，无需完全打开项目，减少上下文切换。
 *   **快捷操作**：
     *   在新窗口或当前窗口打开仓库。
     *   将仓库文件夹添加到当前工作区。
@@ -28,6 +29,9 @@
     *   浏览工作区设置。
     *   检查推荐的扩展列表。
 *   **一键打开**：点击立即打开工作区
+
+### 🔍 快速搜索 (Quick Search)
+*   **全局搜索**：按下 `Ctrl+Alt+P` (`Cmd+Alt+P`) 即可快速搜索并打开任意仓库或工作区。
 
 ### 🕒 最近访问 (Recent History)
 *   **活动追踪**：自动记录你通过 YewIndex 访问过的仓库和工作区。
@@ -62,11 +66,14 @@ YewIndex 高度可配置，以适应你的工作流。你可以通过 **文件 >
 ### 通用设置 (General Settings)
 *   `yewindex.open.targetWindow`: 打开仓库/工作区时的默认行为（`newWindow` 新窗口、`currentWindow` 当前窗口或 `auto` 自动）。
 *   `yewindex.recent.maxItems`: “最近访问”历史记录中保留的最大项目数。
+*   `yewindex.refresh.mode`: 自动刷新视图的策略（`onOpen` 启动时、`onFocus` 聚焦时、`interval` 定时、`manual` 手动）。
+*   `yewindex.view.rememberExpandState`: 是否在启动时恢复树节点的展开状态（默认：`true`）。
 
 ## ⌨️ 命令
 
 打开命令面板 (`Ctrl+Shift+P` / `Cmd+Shift+P`) 并输入 `YewIndex` 可使用以下命令：
 
+*   `YewIndex: Search`: 快速搜索仓库和工作区 (`Ctrl+Alt+P`)。
 *   `YewIndex: Scan Repositories`: 强制重新扫描仓库根目录。
 *   `YewIndex: Scan Workspaces`: 强制重新扫描工作区根目录。
 *   `YewIndex: Refresh Views`: 刷新所有视图。
@@ -75,15 +82,30 @@ YewIndex 高度可配置，以适应你的工作流。你可以通过 **文件 >
 
 > YewIndex 目前没有任何编辑功能的开发计划，而是聚焦于浏览功能，我认为在 VSCode 中打开工作区后直接使用原生的编辑功能会是更好的选择，我就不重复造轮子了
 
----
+## 🛠️ 自行构建
 
-## ⚠️ 声明
+前置要求：
+*   [Node.js](https://nodejs.org/) (建议 v18+)
+*   [pnpm](https://pnpm.io/)
 
-**本扩展处于早期开发阶段 (v0.x)。**
-
-*   功能和 API 可能会发生变化。
-*   尚未在所有环境中进行广泛测试。
-*   性能优化仍在进行中；扫描极大的目录可能会比较耗时。
+1.  克隆仓库：
+    ```bash
+    git clone https://github.com/YewFence/YewIndex.git
+    cd YewIndex
+    ```
+2.  安装依赖：
+    ```bash
+    pnpm install
+    ```
+3.  编译扩展：
+    ```bash
+    pnpm run compile
+    ```
+4.  打包为 VSIX 文件：
+    ```bash
+    pnpm run package
+    ```
+    运行完成后会在根目录生成 `.vsix` 文件，你可以在 VSCode 中通过 "Install from VSIX..." 进行安装。
 
 ## License
 MIT
