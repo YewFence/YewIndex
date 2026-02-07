@@ -164,6 +164,12 @@
         "title": "%command.workspace.removeRoot%",
         "category": "YewIndex",
         "icon": "$(remove)"
+      },
+      {
+        "command": "yewindex.search",
+        "title": "%command.search%",
+        "category": "YewIndex",
+        "icon": "$(search)"
       }
     ],
     "viewsContainers": {
@@ -506,7 +512,14 @@
           "markdownDescription": "%config.refresh.intervalMinutes.description%"
         }
       }
-    }
+    },
+    "keybindings": [
+      {
+        "command": "yewindex.search",
+        "key": "ctrl+alt+p",
+        "mac": "cmd+alt+p"
+      }
+    ]
   },
   "scripts": {
     "vscode:prepublish": "pnpm run build",

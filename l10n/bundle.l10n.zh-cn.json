@@ -67,5 +67,15 @@
   "Repository path: {0}": "仓库路径: {0}",
   "This repository does not have a README file.": "该仓库没有 README 文件。",
   "Open the repository to explore its contents.": "请打开仓库以查看详细内容。",
-  "Tip: double-click the item in the tree to open this repository.": "提示：双击树中的项目以打开此仓库。"
+  "Tip: double-click the item in the tree to open this repository.": "提示：双击树中的项目以打开此仓库。",
+  "Search repositories and workspaces by name...": "按名称搜索仓库和工作区...",
+  "YewIndex: Quick Search": "YewIndex: 快速搜索",
+  "No results found": "未找到结果",
+  "Try a different search term": "尝试不同的搜索词",
+  "Repository": "仓库",
+  "Workspace": "工作区",
+  "Item no longer exists: {0}": "项目不存在: {0}",
+  "No repositories or workspaces loaded. Configure scan roots first.": "未加载仓库或工作区。请先配置扫描根目录。",
+  "Configure Repositories": "配置仓库",
+  "Configure Workspaces": "配置工作区"
 }

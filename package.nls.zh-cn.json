@@ -26,6 +26,7 @@
   "command.workspace.addRoot": "添加工作区扫描目录",
   "command.repo.removeRoot": "移除仓库扫描目录",
   "command.workspace.removeRoot": "移除工作区扫描目录",
+  "command.search": "搜索",
   "view.repoExplorer": "仓库",
   "view.workspaceExplorer": "工作区",
   "view.recentExplorer": "最近",

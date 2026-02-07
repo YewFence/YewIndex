@@ -11,7 +11,8 @@ import { RecentManager } from '../recentExplorer/recentManager';
 import type { RecentKind } from '../recentExplorer/recentTreeDataProvider';
 import { OpenStrategyManager } from '../common/openStrategy';
 import { ActivationHandler } from '../common/activationHandler';
-import { asObject, asString, extractFsPath, normalizeFsPath, toTerminalCwd } from '../common/utils';
+import { asObject, asString, extractFsPath, formatLog, normalizeFsPath, toTerminalCwd } from '../common/utils';
+import { SearchCommand } from '../search/searchCommand';
 
 export interface CommandRegistryDependencies {
 	context: vscode.ExtensionContext;
@@ -41,6 +42,7 @@ export class CommandRegistry {
 		this.registerRecentCommands();
 		this.registerUtilityCommands();
 		this.registerScanCommands();
+		this.registerSearchCommands();
 	}
 
 	private registerRepoCommands(): void {
@@ -430,5 +432,19 @@ export class CommandRegistry {
 			refreshWorkspacesCommand,
 			cancelRefreshWorkspacesCommand,
 		);
+	}
+
+	private registerSearchCommands(): void {
+		const search = vscode.commands.registerCommand('yewindex.search', async () => {
+			const searchCmd = new SearchCommand(
+				this.deps.repoTree,
+				this.deps.workspaceTree,
+				this.deps.openStrategyManager,
+				this.deps.output,
+			);
+			await searchCmd.execute();
+		});
+
+		this.deps.context.subscriptions.push(search);
 	}
 }

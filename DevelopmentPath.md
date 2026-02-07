@@ -89,9 +89,9 @@
 - TreeView 展开状态缓存
   - 目标：记忆用户的展开状态，避免都使用这个扩展了却只是换一个地方继续点点点
 - Repo metadata
-  - 优先做 "最近修改" 或 "最后打开" 这种直觉指标
-  - 语言/体积之类先别铺太大（容易引入额外扫描成本）
+  - 用各个语言的图标显示 Repo，供用户快速确认项目类型
 - Repo <-> Workspace 关联提示
+  - 考虑在 Workspace 预览中提示
   - 例如：某个 repo 出现在哪些 workspace 里；某个 workspace 里哪些 folder 是 repo
 
 验收标准（DoD）：

@@ -26,6 +26,7 @@
   "command.workspace.addRoot": "Add Workspace Scan Directory",
   "command.repo.removeRoot": "Remove Repository Scan Directory",
   "command.workspace.removeRoot": "Remove Workspace Scan Directory",
+  "command.search": "Search",
   "view.repoExplorer": "Repos",
   "view.workspaceExplorer": "Workspaces",
   "view.recentExplorer": "Recent",
