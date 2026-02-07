@@ -3,7 +3,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 
 import type { RepoScanConfig } from './settings';
-import { fileExists } from '../common/utils';
+import { fileExists, formatLog, type ScanStats } from '../common/utils';
 
 export type ScannedRepo = {
 	repoRoot: string;
@@ -26,14 +26,14 @@ async function tryParseGitdirFromDotGitFile(
 	try {
 		raw = await fsp.readFile(dotGitFilePath, 'utf8');
 	} catch (e) {
-		output.appendLine(`[repo] failed to read .git file: ${dotGitFilePath} (${String(e)})`);
+		output.appendLine(formatLog('repo', `failed to read .git file: ${dotGitFilePath} (${String(e)})`));
 		return undefined;
 	}
 
 	const firstLine = raw.split(/\r?\n/)[0] ?? '';
 	const match = /^\s*gitdir:\s*(.+?)\s*$/i.exec(firstLine);
 	if (!match) {
-		output.appendLine(`[repo] unrecognized .git file format: ${dotGitFilePath}`);
+		output.appendLine(formatLog('repo', `unrecognized .git file format: ${dotGitFilePath}`));
 		return undefined;
 	}
 
@@ -43,7 +43,7 @@ async function tryParseGitdirFromDotGitFile(
 		: path.resolve(repoRoot, gitdirRaw);
 
 	if (!(await fileExists(resolved))) {
-		output.appendLine(`[repo] gitdir does not exist (still treating as repo): ${resolved}`);
+		output.appendLine(formatLog('repo', `gitdir does not exist (still treating as repo): ${resolved}`));
 	}
 
 	return resolved;
@@ -54,6 +54,8 @@ export async function scanRepositories(
 	output: vscode.OutputChannel,
 	token: vscode.CancellationToken,
 	progress: vscode.Progress<{ message?: string }>,
+	stats: ScanStats,
+	deadlineMs?: number,
 ): Promise<ScannedRepo[]> {
 	const reposByRoot = new Map<string, ScannedRepo>();
 	const queue: QueueEntry[] = [];
@@ -63,7 +65,7 @@ export async function scanRepositories(
 			break;
 		}
 		if (!(await fileExists(root))) {
-			output.appendLine(`[repo] scan root does not exist: ${root}`);
+			output.appendLine(formatLog('repo', `scan root does not exist: ${root}`));
 			continue;
 		}
 		queue.push({ dir: root, scanRoot: root });
@@ -72,7 +74,7 @@ export async function scanRepositories(
 	let steps = 0;
 	while (queue.length > 0) {
 		if (token.isCancellationRequested) {
-			output.appendLine('[repo] scan cancelled');
+			output.appendLine(formatLog('repo', 'scan cancelled'));
 			break;
 		}
 
@@ -82,17 +84,24 @@ export async function scanRepositories(
 		}
 
 		steps += 1;
+		stats.dirsScanned = steps;
 		if (steps % 50 === 0) {
 			progress.report({ message: vscode.l10n.t('Scanning... ({0} repos)', reposByRoot.size) });
 			// Yield back to the extension host to avoid UI stutters.
 			await new Promise((r) => setTimeout(r, 0));
+			if (deadlineMs && Date.now() > deadlineMs) {
+				stats.timedOut = true;
+				output.appendLine(formatLog('repo', `scan timed out, returning ${reposByRoot.size} partial results`));
+				break;
+			}
 		}
 
 		let dirents;
 		try {
 			dirents = await fsp.readdir(next.dir, { withFileTypes: true });
 		} catch (e) {
-			output.appendLine(`[repo] failed to read dir: ${next.dir} (${String(e)})`);
+			stats.errorCount++;
+			output.appendLine(formatLog('repo', `failed to read dir: ${next.dir} (${String(e)})`));
 			continue;
 		}
 

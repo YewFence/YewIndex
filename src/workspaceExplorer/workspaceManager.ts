@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { asObject, asString, asNumber } from '../common/utils';
+import { asObject, asString, asNumber, formatLog, type ScanStats } from '../common/utils';
 import { ScannedWorkspace, scanWorkspaces } from './workspaceScanner';
 import { WorkspaceTreeDataProvider } from './workspaceTreeDataProvider';
 import { getWorkspaceScanConfig } from './settings';
@@ -7,6 +7,7 @@ import { getWorkspaceScanConfig } from './settings';
 const WORKSPACE_CACHE_KEY = 'yewindex.cache.workspaces.v1';
 const CACHE_VERSION = 1;
 const MAX_CACHE_ITEMS = 1000;
+const SCAN_TIMEOUT_MS = 120_000;
 
 export class WorkspaceManager {
 	private workspaceScanCts: vscode.CancellationTokenSource | undefined;
@@ -119,8 +120,11 @@ export class WorkspaceManager {
 		if (origin === 'auto') {
 			const cached = this.loadCachedWorkspaces(signature);
 			if (cached) {
+				this.output.appendLine(formatLog('workspace', `cache hit, loaded ${cached.length} workspaces`));
 				this.treeDataProvider.setState({ roots: config.roots, workspaces: cached });
 				this.treeDataProvider.refresh();
+			} else {
+				this.output.appendLine(formatLog('workspace', 'cache miss'));
 			}
 		}
 
@@ -131,30 +135,46 @@ export class WorkspaceManager {
 		void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', true);
 		void vscode.commands.executeCommand('setContext', 'yewindex.workspace.isEmpty', false);
 		const startedAt = Date.now();
+		const stats: ScanStats = { dirsScanned: 0, errorCount: 0, timedOut: false };
 
-		const workspaces = await vscode.window.withProgress(
-			{
-				location: { viewId: 'yewindex.workspaceExplorer' },
-				title: 'YewIndex',
-				cancellable: true,
-			},
-			async (progress, token) => {
-				const d = token.onCancellationRequested(() => cts.cancel());
-				try {
-					progress.report({ message: vscode.l10n.t('Scanning workspaces...') });
-					return await scanWorkspaces(config, this.output, cts.token, progress);
-				} finally {
-					d.dispose();
-				}
-			},
-		);
+		this.output.appendLine(formatLog('workspace',
+			`scan started (${origin}), roots: ${JSON.stringify(config.roots)}`));
+
+		let workspaces: ScannedWorkspace[];
+		try {
+			workspaces = await vscode.window.withProgress(
+				{
+					location: { viewId: 'yewindex.workspaceExplorer' },
+					title: 'YewIndex',
+					cancellable: true,
+				},
+				async (progress, token) => {
+					const d = token.onCancellationRequested(() => cts.cancel());
+					try {
+						progress.report({ message: vscode.l10n.t('Scanning workspaces...') });
+						const deadline = Date.now() + SCAN_TIMEOUT_MS;
+						return await scanWorkspaces(config, this.output, cts.token, progress, stats, deadline);
+					} finally {
+						d.dispose();
+					}
+				},
+			);
+		} catch (e) {
+			this.output.appendLine(formatLog('workspace', `scan failed: ${String(e)}`));
+			void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', false);
+			this.treeDataProvider.refresh();
+			void vscode.window.showWarningMessage(
+				vscode.l10n.t('Workspace scan failed. Check "YewIndex" output for details.')
+			);
+			return;
+		}
 
 		if (this.workspaceScanCts !== cts) {
 			return;
 		}
 
 		if (cts.token.isCancellationRequested) {
-			this.output.appendLine('[workspace] refresh cancelled (keeping previous results)');
+			this.output.appendLine(formatLog('workspace', 'refresh cancelled (keeping previous results)'));
 			this.treeDataProvider.refresh();
 			void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', false);
 			return;
@@ -170,10 +190,22 @@ export class WorkspaceManager {
 		void vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', false);
 		await this.saveCachedWorkspaces(signature, workspaces);
 
-		this.output.appendLine(
-			`[workspace] scan finished: ${workspaces.length} workspaces, ${
-				Date.now() - startedAt
-			}ms`,
-		);
+		const elapsed = Date.now() - startedAt;
+		const parts = [`${workspaces.length} workspaces`, `${stats.dirsScanned} dirs scanned`];
+		if (stats.errorCount > 0) { parts.push(`${stats.errorCount} errors`); }
+		if (stats.timedOut) { parts.push('TIMED OUT'); }
+		parts.push(`${elapsed}ms`);
+		this.output.appendLine(formatLog('workspace', `scan finished: ${parts.join(', ')}`));
+
+		if (stats.errorCount > 0) {
+			void vscode.window.showWarningMessage(
+				vscode.l10n.t('Workspace scan completed with {0} error(s). Check "YewIndex" output for details.', stats.errorCount)
+			);
+		}
+		if (stats.timedOut) {
+			void vscode.window.showWarningMessage(
+				vscode.l10n.t('Workspace scan timed out. Showing partial results ({0} workspaces found).', workspaces.length)
+			);
+		}
 	}
 }

@@ -52,3 +52,15 @@ export async function fileExists(p: string): Promise<boolean> {
 		return false;
 	}
 }
+
+/** 格式化日志行，带时间戳和主题标签 */
+export function formatLog(topic: string, msg: string): string {
+	const ts = new Date().toISOString().slice(11, 23); // "HH:mm:ss.SSS"
+	return `${ts} [${topic}] ${msg}`;
+}
+
+export type ScanStats = {
+	dirsScanned: number;
+	errorCount: number;
+	timedOut: boolean;
+};
