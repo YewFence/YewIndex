@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 
 import { buildWorkspacePreviewModel } from './workspaceParser';
+import { getWorkspaceItemActivation } from './settings';
 
 export const WORKSPACE_PREVIEW_SCHEME = 'yewindex-workspace-preview';
 
@@ -27,7 +28,7 @@ function formatFolderLine(input: {
 	const namePart = input.name ? `${input.name} - ` : '';
 	const resolvedPart = input.resolved ? ` -> ${input.resolved}` : '';
 	const existsPart =
-		typeof input.exists === 'boolean' ? (input.exists ? ' (exists)' : ' (missing)') : '';
+		typeof input.exists === 'boolean' ? (input.exists ? ` ${vscode.l10n.t('(exists)')}` : ` ${vscode.l10n.t('(missing)')}`) : '';
 	const notePart = input.note ? ` (${input.note})` : '';
 	return `- ${namePart}${input.raw}${resolvedPart}${existsPart}${notePart}`;
 }
@@ -43,7 +44,7 @@ export class WorkspacePreviewProvider implements vscode.TextDocumentContentProvi
 	public async provideTextDocumentContent(uri: vscode.Uri): Promise<string> {
 		const workspaceFile = decodeWorkspaceFileFromUri(uri);
 		if (!workspaceFile) {
-			return '# Workspace Preview\n\nMissing workspace file path.';
+			return `# ${vscode.l10n.t('Workspace Preview')}\n\n${vscode.l10n.t('Missing workspace file path.')}`;
 		}
 
 		let model;
@@ -51,11 +52,11 @@ export class WorkspacePreviewProvider implements vscode.TextDocumentContentProvi
 			model = await buildWorkspacePreviewModel(workspaceFile);
 		} catch (e) {
 			return [
-				'# Workspace Preview',
+				`# ${vscode.l10n.t('Workspace Preview')}`,
 				'',
 				`File: ${workspaceFile}`,
 				'',
-				'Failed to read/parse this workspace file.',
+				vscode.l10n.t('Failed to read/parse this workspace file.'),
 				'',
 				'```',
 				String(e),
@@ -66,13 +67,13 @@ export class WorkspacePreviewProvider implements vscode.TextDocumentContentProvi
 		const lines: string[] = [];
 		lines.push(`# ${vscode.workspace.asRelativePath(model.workspaceFile, false)}`);
 		lines.push('');
-		lines.push(`Workspace file: ${model.workspaceFile}`);
+		lines.push(vscode.l10n.t('Workspace file: {0}', model.workspaceFile));
 		lines.push('');
 
-		lines.push(`## Folders (${model.folders.length})`);
+		lines.push(`## ${vscode.l10n.t('Folders ({0})', model.folders.length)}`);
 		if (model.folders.length === 0) {
 			lines.push('');
-			lines.push('- (none)');
+			lines.push(`- ${vscode.l10n.t('(none)')}`);
 		} else {
 			lines.push('');
 			for (const f of model.folders) {
@@ -81,10 +82,10 @@ export class WorkspacePreviewProvider implements vscode.TextDocumentContentProvi
 		}
 
 		lines.push('');
-		lines.push(`## Settings (${model.settings.length})`);
+		lines.push(`## ${vscode.l10n.t('Settings ({0})', model.settings.length)}`);
 		if (model.settings.length === 0) {
 			lines.push('');
-			lines.push('- (none)');
+			lines.push(`- ${vscode.l10n.t('(none)')}`);
 		} else {
 			lines.push('');
 			for (const s of model.settings) {
@@ -93,12 +94,12 @@ export class WorkspacePreviewProvider implements vscode.TextDocumentContentProvi
 		}
 
 		lines.push('');
-		lines.push('## Extensions');
+		lines.push(`## ${vscode.l10n.t('Extensions')}`);
 		lines.push('');
-		lines.push(`### Recommendations (${model.extensions.recommendations.length})`);
+		lines.push(`### ${vscode.l10n.t('Recommendations ({0})', model.extensions.recommendations.length)}`);
 		lines.push('');
 		if (model.extensions.recommendations.length === 0) {
-			lines.push('- (none)');
+			lines.push(`- ${vscode.l10n.t('(none)')}`);
 		} else {
 			for (const id of model.extensions.recommendations) {
 				lines.push(`- ${id}`);
@@ -106,10 +107,10 @@ export class WorkspacePreviewProvider implements vscode.TextDocumentContentProvi
 		}
 
 		lines.push('');
-		lines.push(`### Unwanted Recommendations (${model.extensions.unwantedRecommendations.length})`);
+		lines.push(`### ${vscode.l10n.t('Unwanted Recommendations ({0})', model.extensions.unwantedRecommendations.length)}`);
 		lines.push('');
 		if (model.extensions.unwantedRecommendations.length === 0) {
-			lines.push('- (none)');
+			lines.push(`- ${vscode.l10n.t('(none)')}`);
 		} else {
 			for (const id of model.extensions.unwantedRecommendations) {
 				lines.push(`- ${id}`);
@@ -119,7 +120,14 @@ export class WorkspacePreviewProvider implements vscode.TextDocumentContentProvi
 		lines.push('');
 		lines.push('---');
 		lines.push('');
-		lines.push('Tip: double-click the item in the tree to open this workspace.');
+		const activation = getWorkspaceItemActivation();
+		if (activation === 'open') {
+			lines.push(vscode.l10n.t('Tip: click the item in the tree to open this workspace.'));
+		} else if (activation === 'previewOnly') {
+			lines.push(vscode.l10n.t('Tip: use the tree item context menu to open this workspace.'));
+		} else {
+			lines.push(vscode.l10n.t('Tip: click the item in the tree to preview; double-click to open.'));
+		}
 
 		return lines.join('\n');
 	}
@@ -128,7 +136,9 @@ export class WorkspacePreviewProvider implements vscode.TextDocumentContentProvi
 export function toWorkspacePreviewUri(workspaceFile: string): vscode.Uri {
 	return vscode.Uri.from({
 		scheme: WORKSPACE_PREVIEW_SCHEME,
-		path: '/preview',
+		// Give the virtual document a .md-ish path so VS Code can infer Markdown,
+		// and so the tab/association feels like a Markdown preview note.
+		path: '/preview.md',
 		query: `path=${encodeURIComponent(workspaceFile)}`,
 	});
 }

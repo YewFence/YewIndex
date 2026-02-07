@@ -9,78 +9,181 @@
   "categories": [
     "Other"
   ],
+  "l10n": "./l10n",
   "main": "./out/extension.js",
   "activationEvents": [
     "onView:yewindex.repoExplorer",
     "onView:yewindex.workspaceExplorer",
+    "onView:yewindex.recentExplorer",
     "onCommand:yewindex.scanRepositories",
     "onCommand:yewindex.refreshRepositories",
     "onCommand:yewindex.refreshViews",
+    "onCommand:yewindex.cancelRefreshRepositories",
     "onCommand:yewindex.openRepository",
     "onCommand:yewindex.addRepoToWorkspace",
     "onCommand:yewindex.scanWorkspaces",
     "onCommand:yewindex.refreshWorkspaces",
+    "onCommand:yewindex.cancelRefreshWorkspaces",
     "onCommand:yewindex.previewWorkspace",
     "onCommand:yewindex.openWorkspace",
+    "onCommand:yewindex.openRecent",
+    "onCommand:yewindex.openInNewWindow",
+    "onCommand:yewindex.openInCurrentWindow",
+    "onCommand:yewindex.removeRecent",
+    "onCommand:yewindex.clearRecents",
     "onCommand:yewindex.focusRepositoriesView",
-    "onCommand:yewindex.focusWorkspacesView"
+    "onCommand:yewindex.focusWorkspacesView",
+    "onCommand:yewindex.openInTerminal",
+    "onCommand:yewindex.copyPath",
+    "onCommand:yewindex.repo.manageRoots",
+    "onCommand:yewindex.workspace.manageRoots",
+    "onCommand:yewindex.repo.addRoot",
+    "onCommand:yewindex.workspace.addRoot",
+    "onCommand:yewindex.repo.removeRoot",
+    "onCommand:yewindex.workspace.removeRoot"
   ],
   "contributes": {
     "commands": [
       {
         "command": "yewindex.scanRepositories",
-        "title": "Scan Repositories",
+        "title": "%command.scanRepositories%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.refreshRepositories",
-        "title": "Refresh Repositories",
-        "category": "YewIndex"
+        "title": "%command.refreshRepositories%",
+        "category": "YewIndex",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "yewindex.cancelRefreshRepositories",
+        "title": "%command.cancelRefreshRepositories%",
+        "category": "YewIndex",
+        "icon": "$(sync~spin)"
       },
       {
         "command": "yewindex.refreshViews",
-        "title": "Refresh Views",
+        "title": "%command.refreshViews%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.openRepository",
-        "title": "Open Repository",
+        "title": "%command.openRepository%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.addRepoToWorkspace",
-        "title": "Add Repo to Workspace",
+        "title": "%command.addRepoToWorkspace%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.scanWorkspaces",
-        "title": "Scan Workspaces",
+        "title": "%command.scanWorkspaces%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.refreshWorkspaces",
-        "title": "Refresh Workspaces",
-        "category": "YewIndex"
+        "title": "%command.refreshWorkspaces%",
+        "category": "YewIndex",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "yewindex.cancelRefreshWorkspaces",
+        "title": "%command.cancelRefreshWorkspaces%",
+        "category": "YewIndex",
+        "icon": "$(sync~spin)"
       },
       {
         "command": "yewindex.previewWorkspace",
-        "title": "Preview Workspace",
+        "title": "%command.previewWorkspace%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.openWorkspace",
-        "title": "Open Workspace",
+        "title": "%command.openWorkspace%",
         "category": "YewIndex"
       },
       {
+        "command": "yewindex.openRecent",
+        "title": "%command.openRecent%",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.openInNewWindow",
+        "title": "%command.openInNewWindow%",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.openInCurrentWindow",
+        "title": "%command.openInCurrentWindow%",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.removeRecent",
+        "title": "%command.removeRecent%",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.clearRecents",
+        "title": "%command.clearRecents%",
+        "category": "YewIndex",
+        "icon": "$(trash)"
+      },
+      {
         "command": "yewindex.focusRepositoriesView",
-        "title": "Focus Repositories View",
+        "title": "%command.focusRepositoriesView%",
         "category": "YewIndex"
       },
       {
         "command": "yewindex.focusWorkspacesView",
-        "title": "Focus Workspaces View",
+        "title": "%command.focusWorkspacesView%",
         "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.openInTerminal",
+        "title": "%command.openInTerminal%",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.copyPath",
+        "title": "%command.copyPath%",
+        "category": "YewIndex"
+      },
+      {
+        "command": "yewindex.repo.manageRoots",
+        "title": "%command.repo.manageRoots%",
+        "category": "YewIndex",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "yewindex.workspace.manageRoots",
+        "title": "%command.workspace.manageRoots%",
+        "category": "YewIndex",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "yewindex.repo.addRoot",
+        "title": "%command.repo.addRoot%",
+        "category": "YewIndex",
+        "icon": "$(add)"
+      },
+      {
+        "command": "yewindex.workspace.addRoot",
+        "title": "%command.workspace.addRoot%",
+        "category": "YewIndex",
+        "icon": "$(add)"
+      },
+      {
+        "command": "yewindex.repo.removeRoot",
+        "title": "%command.repo.removeRoot%",
+        "category": "YewIndex",
+        "icon": "$(remove)"
+      },
+      {
+        "command": "yewindex.workspace.removeRoot",
+        "title": "%command.workspace.removeRoot%",
+        "category": "YewIndex",
+        "icon": "$(remove)"
       }
     ],
     "viewsContainers": {
@@ -97,20 +200,122 @@
         {
           "id": "yewindex.repoExplorer",
           "icon": "$(folder-library)",
-          "name": "Repos"
+          "name": "%view.repoExplorer%"
         },
         {
           "id": "yewindex.workspaceExplorer",
           "icon": "$(file-code)",
-          "name": "Workspaces"
+          "name": "%view.workspaceExplorer%"
+        },
+        {
+          "id": "yewindex.recentExplorer",
+          "icon": "$(history)",
+          "name": "%view.recentExplorer%"
         }
       ]
     },
+    "viewsWelcome": [
+      {
+        "view": "yewindex.repoExplorer",
+        "contents": "%viewsWelcome.repo.scanning%",
+        "when": "yewindex.initialized && yewindex.repo.hasRoots && yewindex.isRefreshingRepos"
+      },
+      {
+        "view": "yewindex.repoExplorer",
+        "contents": "%viewsWelcome.repo.noRoots%",
+        "when": "yewindex.initialized && !yewindex.repo.hasRoots"
+      },
+      {
+        "view": "yewindex.repoExplorer",
+        "contents": "%viewsWelcome.repo.empty%",
+        "when": "yewindex.initialized && yewindex.repo.hasRoots && yewindex.repo.isEmpty && !yewindex.isRefreshingRepos"
+      },
+      {
+        "view": "yewindex.workspaceExplorer",
+        "contents": "%viewsWelcome.workspace.scanning%",
+        "when": "yewindex.initialized && yewindex.workspace.hasRoots && yewindex.isRefreshingWorkspaces"
+      },
+      {
+        "view": "yewindex.workspaceExplorer",
+        "contents": "%viewsWelcome.workspace.noRoots%",
+        "when": "yewindex.initialized && !yewindex.workspace.hasRoots"
+      },
+      {
+        "view": "yewindex.workspaceExplorer",
+        "contents": "%viewsWelcome.workspace.empty%",
+        "when": "yewindex.initialized && yewindex.workspace.hasRoots && yewindex.workspace.isEmpty && !yewindex.isRefreshingWorkspaces"
+      }
+    ],
     "menus": {
+      "commandPalette": [
+        {
+          "command": "yewindex.openInNewWindow",
+          "when": "false"
+        },
+        {
+          "command": "yewindex.openInCurrentWindow",
+          "when": "false"
+        },
+        {
+          "command": "yewindex.repo.manageRoots",
+          "when": "true"
+        },
+        {
+          "command": "yewindex.workspace.manageRoots",
+          "when": "true"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "yewindex.refreshRepositories",
+          "when": "view == yewindex.repoExplorer && !yewindex.isRefreshingRepos",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.cancelRefreshRepositories",
+          "when": "view == yewindex.repoExplorer && yewindex.isRefreshingRepos",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.refreshWorkspaces",
+          "when": "view == yewindex.workspaceExplorer && !yewindex.isRefreshingWorkspaces",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.cancelRefreshWorkspaces",
+          "when": "view == yewindex.workspaceExplorer && yewindex.isRefreshingWorkspaces",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.clearRecents",
+          "when": "view == yewindex.recentExplorer",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.repo.manageRoots",
+          "when": "view == yewindex.repoExplorer",
+          "group": "navigation@2"
+        },
+        {
+          "command": "yewindex.workspace.manageRoots",
+          "when": "view == yewindex.workspaceExplorer",
+          "group": "navigation@2"
+        }
+      ],
       "view/item/context": [
         {
           "command": "yewindex.openRepository",
           "when": "view == yewindex.repoExplorer && viewItem == yewindex.repo",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.openInCurrentWindow",
+          "when": "view == yewindex.repoExplorer && viewItem == yewindex.repo && (yewindex.openTargetWindow == 'newWindow' || yewindex.openTargetWindow == 'auto')",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.openInNewWindow",
+          "when": "view == yewindex.repoExplorer && viewItem == yewindex.repo && (yewindex.openTargetWindow == 'currentWindow' || yewindex.openTargetWindow == 'auto')",
           "group": "navigation"
         },
         {
@@ -119,9 +324,59 @@
           "group": "navigation"
         },
         {
+          "command": "yewindex.openInTerminal",
+          "when": "view == yewindex.repoExplorer && (viewItem == yewindex.repo || viewItem == yewindex.root || viewItem == yewindex.folder)",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.copyPath",
+          "when": "view == yewindex.repoExplorer && (viewItem == yewindex.repo || viewItem == yewindex.root || viewItem == yewindex.folder)",
+          "group": "navigation"
+        },
+        {
           "command": "yewindex.openWorkspace",
           "when": "view == yewindex.workspaceExplorer && viewItem == yewindex.workspace",
           "group": "navigation"
+        },
+        {
+          "command": "yewindex.openInCurrentWindow",
+          "when": "view == yewindex.workspaceExplorer && viewItem == yewindex.workspace && (yewindex.openTargetWindow == 'newWindow' || yewindex.openTargetWindow == 'auto')",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.openInNewWindow",
+          "when": "view == yewindex.workspaceExplorer && viewItem == yewindex.workspace && (yewindex.openTargetWindow == 'currentWindow' || yewindex.openTargetWindow == 'auto')",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.openRecent",
+          "when": "view == yewindex.recentExplorer && viewItem == yewindex.recent",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.openInCurrentWindow",
+          "when": "view == yewindex.recentExplorer && viewItem == yewindex.recent && (yewindex.openTargetWindow == 'newWindow' || yewindex.openTargetWindow == 'auto')",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.openInNewWindow",
+          "when": "view == yewindex.recentExplorer && viewItem == yewindex.recent && (yewindex.openTargetWindow == 'currentWindow' || yewindex.openTargetWindow == 'auto')",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.openInTerminal",
+          "when": "view == yewindex.recentExplorer && viewItem == yewindex.recent",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.copyPath",
+          "when": "view == yewindex.recentExplorer && viewItem == yewindex.recent",
+          "group": "navigation"
+        },
+        {
+          "command": "yewindex.removeRecent",
+          "when": "view == yewindex.recentExplorer && viewItem == yewindex.recent",
+          "group": "inline"
         }
       ]
     },
@@ -131,7 +386,7 @@
         "yewindex.repo.roots": {
           "type": "array",
           "default": [],
-          "description": "Directories to scan for Git repositories.",
+          "markdownDescription": "%config.repo.roots.description%",
           "items": {
             "type": "string"
           }
@@ -149,7 +404,7 @@
             "build",
             "target"
           ],
-          "description": "Directory names to exclude during repository scanning.",
+          "description": "%config.repo.exclude.description%",
           "items": {
             "type": "string"
           }
@@ -157,12 +412,21 @@
         "yewindex.repo.showNested": {
           "type": "boolean",
           "default": false,
-          "description": "Whether to include nested Git repositories during scanning."
+          "description": "%config.repo.showNested.description%"
+        },
+        "yewindex.repo.itemActivation": {
+          "type": "string",
+          "enum": [
+            "singleClick",
+            "doubleClick"
+          ],
+          "default": "singleClick",
+          "description": "%config.repo.itemActivation.description%"
         },
         "yewindex.workspace.roots": {
           "type": "array",
           "default": [],
-          "description": "Directories to scan for VSCode .code-workspace files.",
+          "markdownDescription": "%config.workspace.roots.description%",
           "items": {
             "type": "string"
           }
@@ -180,10 +444,53 @@
             "build",
             "target"
           ],
-          "description": "Directory names to exclude during workspace scanning.",
+          "description": "%config.workspace.exclude.description%",
           "items": {
             "type": "string"
           }
+        },
+        "yewindex.workspace.preview.openIn": {
+          "type": "string",
+          "enum": [
+            "active",
+            "beside"
+          ],
+          "default": "active",
+          "description": "%config.workspace.preview.openIn.description%"
+        },
+        "yewindex.workspace.itemActivation": {
+          "type": "string",
+          "enum": [
+            "preview",
+            "open",
+            "previewOnly"
+          ],
+          "default": "preview",
+          "description": "%config.workspace.itemActivation.description%"
+        },
+        "yewindex.open.targetWindow": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "newWindow",
+            "currentWindow"
+          ],
+          "default": "newWindow",
+          "description": "%config.open.targetWindow.description%"
+        },
+        "yewindex.interaction.doubleClickMs": {
+          "type": "number",
+          "default": 450,
+          "minimum": 150,
+          "maximum": 1000,
+          "description": "%config.interaction.doubleClickMs.description%"
+        },
+        "yewindex.recent.maxItems": {
+          "type": "number",
+          "default": 30,
+          "minimum": 1,
+          "maximum": 200,
+          "description": "%config.recent.maxItems.description%"
         }
       }
     }

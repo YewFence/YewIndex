@@ -2,35 +2,41 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 
 import { RepoTreeDataProvider } from './repoExplorer/repoTreeDataProvider';
-import { scanRepositories } from './repoExplorer/repoScanner';
-import { getRepoScanConfig } from './repoExplorer/settings';
-import { getWorkspaceScanConfig } from './workspaceExplorer/settings';
-import { scanWorkspaces } from './workspaceExplorer/workspaceScanner';
+import { getRepoItemActivation } from './repoExplorer/settings';
+import { RepoManager } from './repoExplorer/repoManager';
+
+import {
+	getWorkspaceItemActivation,
+	getWorkspacePreviewOpenIn,
+} from './workspaceExplorer/settings';
 import { WorkspaceTreeDataProvider } from './workspaceExplorer/workspaceTreeDataProvider';
+import { WorkspaceManager } from './workspaceExplorer/workspaceManager';
 import {
 	toWorkspacePreviewUri,
 	WorkspacePreviewProvider,
 	WORKSPACE_PREVIEW_SCHEME,
 } from './workspaceExplorer/workspacePreviewProvider';
 
-export function activate(context: vscode.ExtensionContext) {
+import {
+	RecentTreeDataProvider,
+	type RecentKind,
+} from './recentExplorer/recentTreeDataProvider';
+import { RecentManager } from './recentExplorer/recentManager';
+
+import { initializePathConfig } from './pathConfig';
+import { 
+	asObject, 
+	asString, 
+	extractFsPath, 
+	normalizeFsPath, 
+	toTerminalCwd 
+} from './common/utils';
+
+export async function activate(context: vscode.ExtensionContext) {
 	const output = vscode.window.createOutputChannel('YewIndex');
 	context.subscriptions.push(output);
 
-	function extractFsPath(arg: unknown): string {
-		if (typeof arg === 'string') {
-			return arg;
-		}
-		if (arg && typeof arg === 'object' && 'fsPath' in arg) {
-			return String((arg as { fsPath?: unknown }).fsPath ?? '');
-		}
-		return '';
-	}
-
-	function normalizeFsPath(p: string): string {
-		const resolved = path.resolve(p);
-		return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
-	}
+	// --- 1. Initialize Tree Data Providers & Views ---
 
 	const repoTree = new RepoTreeDataProvider();
 	const repoTreeView = vscode.window.createTreeView('yewindex.repoExplorer', {
@@ -44,6 +50,113 @@ export function activate(context: vscode.ExtensionContext) {
 	});
 	context.subscriptions.push(workspaceTreeView);
 
+	const recentTree = new RecentTreeDataProvider();
+	const recentTreeView = vscode.window.createTreeView('yewindex.recentExplorer', {
+		treeDataProvider: recentTree,
+	});
+	context.subscriptions.push(recentTreeView);
+
+	// --- 2. Initialize Managers ---
+
+	const repoManager = new RepoManager(context, repoTree, output);
+	const workspaceManager = new WorkspaceManager(context, workspaceTree, output);
+	const recentManager = new RecentManager(context, recentTree, recentTreeView);
+
+	// --- 3. Initial Context Setup ---
+
+	// 在创建 TreeView 之前等待所有 context 设置完成，避免 viewsWelcome 闪烁
+	await Promise.all([
+		repoManager.syncHasRootsContext(),
+		workspaceManager.syncHasRootsContext(),
+		// 设置 isRefreshing = true，显示"正在扫描"提示
+		vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingRepos', true),
+		vscode.commands.executeCommand('setContext', 'yewindex.isRefreshingWorkspaces', true),
+		// 标记初始化完成，让 viewsWelcome 开始显示
+		vscode.commands.executeCommand('setContext', 'yewindex.initialized', true),
+	]);
+
+	// Initialize Path Config
+	initializePathConfig(context);
+
+	// Initialize Empty States
+	void vscode.commands.executeCommand('setContext', 'yewindex.repo.isEmpty', false);
+	void vscode.commands.executeCommand('setContext', 'yewindex.workspace.isEmpty', false);
+
+
+	// --- 4. Open Strategy Helpers ---
+
+	type OpenTargetWindow = 'auto' | 'newWindow' | 'currentWindow';
+
+	function asOpenTargetWindow(value: unknown): OpenTargetWindow | undefined {
+		return value === 'auto' || value === 'newWindow' || value === 'currentWindow' ? value : undefined;
+	}
+
+	function getOpenTargetWindow(): OpenTargetWindow {
+		const cfg = vscode.workspace.getConfiguration('yewindex');
+		const raw = cfg.get<unknown>('open.targetWindow');
+		// Default preserves previous behavior: always open in a new window.
+		return asOpenTargetWindow(raw) ?? 'newWindow';
+	}
+
+	function openFolderOptionsForTarget(target: OpenTargetWindow): { forceNewWindow?: boolean; forceReuseWindow?: boolean } | undefined {
+		if (target === 'newWindow') {
+			return { forceNewWindow: true };
+		}
+		if (target === 'currentWindow') {
+			return { forceReuseWindow: true };
+		}
+		return undefined;
+	}
+
+	function inferKindForOpen(arg: unknown, fsPath: string): RecentKind {
+		const obj = asObject(arg);
+		const kindVal = obj?.kind || obj?.recentKind;
+		if (kindVal === 'repo' || kindVal === 'workspace') {
+			return kindVal as RecentKind;
+		}
+		if (fsPath.toLowerCase().endsWith('.code-workspace')) {
+			return 'workspace';
+		}
+		return 'repo';
+	}
+
+	async function openFsPath(kind: RecentKind, fsPath: string, target: OpenTargetWindow): Promise<void> {
+		if (!fsPath) {
+			return;
+		}
+		await recentManager.recordRecent(kind, fsPath);
+		const uri = vscode.Uri.file(fsPath);
+		const opts = openFolderOptionsForTarget(target);
+		if (opts) {
+			await vscode.commands.executeCommand('vscode.openFolder', uri, opts);
+			return;
+		}
+		await vscode.commands.executeCommand('vscode.openFolder', uri);
+	}
+
+	// Sync Open Target Context
+	function syncOpenTargetWindowContext(): void {
+		void vscode.commands.executeCommand('setContext', 'yewindex.openTargetWindow', getOpenTargetWindow());
+	}
+	syncOpenTargetWindowContext();
+
+	context.subscriptions.push(
+		vscode.workspace.onDidChangeConfiguration((e) => {
+			if (e.affectsConfiguration('yewindex.open.targetWindow')) {
+				syncOpenTargetWindowContext();
+			}
+			if (e.affectsConfiguration('yewindex.repo.roots')) {
+				void repoManager.syncHasRootsContext();
+			}
+			if (e.affectsConfiguration('yewindex.workspace.roots')) {
+				void workspaceManager.syncHasRootsContext();
+			}
+		}),
+	);
+
+
+	// --- 5. Workspace Preview Provider ---
+
 	const workspacePreviewProvider = new WorkspacePreviewProvider();
 	context.subscriptions.push(
 		vscode.workspace.registerTextDocumentContentProvider(
@@ -52,6 +165,10 @@ export function activate(context: vscode.ExtensionContext) {
 		),
 	);
 
+
+	// --- 6. Command Registrations ---
+
+	// Repositories
 	const openRepository = vscode.commands.registerCommand(
 		'yewindex.openRepository',
 		async (repoArg: unknown) => {
@@ -59,12 +176,13 @@ export function activate(context: vscode.ExtensionContext) {
 			if (!repoPath) {
 				const repos = repoTree.getRepos();
 				if (repos.length === 0) {
+					const scanReposLabel = vscode.l10n.t('Scan Repositories');
 					const action = await vscode.window.showInformationMessage(
-						'No repositories loaded. Run "YewIndex: Scan Repositories" first.',
-						'Scan Repositories',
+						vscode.l10n.t('No repositories loaded. Run "YewIndex: Scan Repositories" first.'),
+						scanReposLabel,
 					);
-					if (action === 'Scan Repositories') {
-						await vscode.commands.executeCommand('yewindex.scanRepositories');
+					if (action === scanReposLabel) {
+						await repoManager.scan('manual');
 					}
 					return;
 				}
@@ -76,7 +194,7 @@ export function activate(context: vscode.ExtensionContext) {
 						repoRoot: r.repoRoot,
 					})),
 					{
-						placeHolder: 'Open repository...',
+						placeHolder: vscode.l10n.t('Open repository...'),
 						matchOnDescription: true,
 					},
 				);
@@ -87,14 +205,60 @@ export function activate(context: vscode.ExtensionContext) {
 				return;
 			}
 
-			await vscode.commands.executeCommand(
-				'vscode.openFolder',
-				vscode.Uri.file(repoPath),
-				{ forceNewWindow: true },
-			);
+			await openFsPath('repo', repoPath, getOpenTargetWindow());
 		},
 	);
 
+	// Activation Logic (Double Click)
+	let lastTreeActivationClick: { key: string; at: number } | undefined;
+
+	function getDoubleClickMs(): number {
+		const cfg = vscode.workspace.getConfiguration('yewindex');
+		const raw = cfg.get<unknown>('interaction.doubleClickMs');
+		if (typeof raw === 'number' && Number.isFinite(raw)) {
+			const ms = Math.floor(raw);
+			if (ms >= 150 && ms <= 1000) {
+				return ms;
+			}
+		}
+		return 450;
+	}
+
+	function isDoubleClick(key: string): boolean {
+		const now = Date.now();
+		const ms = getDoubleClickMs();
+		if (lastTreeActivationClick && lastTreeActivationClick.key === key) {
+			if (now - lastTreeActivationClick.at <= ms) {
+				lastTreeActivationClick = undefined;
+				return true;
+			}
+		}
+		lastTreeActivationClick = { key, at: now };
+		return false;
+	}
+
+	const activateRepositoryItem = vscode.commands.registerCommand(
+		'yewindex.activateRepositoryItem',
+		async (repoArg: unknown) => {
+			const repoPath = extractFsPath(repoArg);
+			if (!repoPath) {
+				await vscode.commands.executeCommand('yewindex.openRepository');
+				return;
+			}
+
+			const activation = getRepoItemActivation();
+			if (activation === 'doubleClick') {
+				const key = `repo:${normalizeFsPath(repoPath)}`;
+				if (!isDoubleClick(key)) {
+					return;
+				}
+			}
+
+			await vscode.commands.executeCommand('yewindex.openRepository', repoPath);
+		},
+	);
+
+	// Workspaces
 	const openWorkspace = vscode.commands.registerCommand(
 		'yewindex.openWorkspace',
 		async (workspaceArg: unknown) => {
@@ -102,12 +266,13 @@ export function activate(context: vscode.ExtensionContext) {
 			if (!workspaceFilePath) {
 				const workspaces = workspaceTree.getWorkspaces();
 				if (workspaces.length === 0) {
+					const scanWorkspacesLabel = vscode.l10n.t('Scan Workspaces');
 					const action = await vscode.window.showInformationMessage(
-						'No workspaces loaded. Run "YewIndex: Scan Workspaces" first.',
-						'Scan Workspaces',
+						vscode.l10n.t('No workspaces loaded. Run "YewIndex: Scan Workspaces" first.'),
+						scanWorkspacesLabel,
 					);
-					if (action === 'Scan Workspaces') {
-						await vscode.commands.executeCommand('yewindex.scanWorkspaces');
+					if (action === scanWorkspacesLabel) {
+						await workspaceManager.scan('manual');
 					}
 					return;
 				}
@@ -119,7 +284,7 @@ export function activate(context: vscode.ExtensionContext) {
 						workspaceFile: w.workspaceFile,
 					})),
 					{
-						placeHolder: 'Open workspace...',
+						placeHolder: vscode.l10n.t('Open workspace...'),
 						matchOnDescription: true,
 					},
 				);
@@ -130,21 +295,102 @@ export function activate(context: vscode.ExtensionContext) {
 				return;
 			}
 
-			await vscode.commands.executeCommand(
-				'vscode.openFolder',
-				vscode.Uri.file(workspaceFilePath),
-				{ forceNewWindow: true },
-			);
+			await openFsPath('workspace', workspaceFilePath, getOpenTargetWindow());
 		},
 	);
 
-	let lastWorkspacePreviewClick:
-		| {
-			file: string;
-			at: number;
+	// Recent
+	const openRecent = vscode.commands.registerCommand(
+		'yewindex.openRecent',
+		async (arg: unknown) => {
+			const obj = asObject(arg);
+			const kindVal = obj?.kind || obj?.recentKind;
+			const kind = (kindVal === 'repo' || kindVal === 'workspace') ? kindVal as RecentKind : undefined;
+			const fsPath = asString(obj?.fsPath);
+
+			if (!kind || !fsPath) {
+				return;
+			}
+			const uri = vscode.Uri.file(fsPath);
+			try {
+				await vscode.workspace.fs.stat(uri);
+			} catch {
+				const removeLabel = vscode.l10n.t('Remove from Recents');
+				const action = await vscode.window.showWarningMessage(
+					vscode.l10n.t('Recent item no longer exists on disk.'),
+					removeLabel,
+				);
+				if (action === removeLabel) {
+					await recentManager.removeRecent(fsPath);
+				}
+				return;
+			}
+
+			await openFsPath(kind, fsPath, getOpenTargetWindow());
+		},
+	);
+
+	const openInNewWindow = vscode.commands.registerCommand(
+		'yewindex.openInNewWindow',
+		async (arg: unknown) => {
+			const fsPath = extractFsPath(arg);
+			if (!fsPath) {
+				return;
+			}
+			const kind = inferKindForOpen(arg, fsPath);
+			await openFsPath(kind, fsPath, 'newWindow');
+		},
+	);
+
+	const openInCurrentWindow = vscode.commands.registerCommand(
+		'yewindex.openInCurrentWindow',
+		async (arg: unknown) => {
+			const fsPath = extractFsPath(arg);
+			if (!fsPath) {
+				return;
+			}
+			const kind = inferKindForOpen(arg, fsPath);
+			await openFsPath(kind, fsPath, 'currentWindow');
+		},
+	);
+
+	const removeRecent = vscode.commands.registerCommand(
+		'yewindex.removeRecent',
+		async (arg: unknown) => {
+			const obj = asObject(arg);
+			const fsPath = asString(obj?.fsPath);
+			if (!fsPath) {
+				return;
+			}
+			await recentManager.removeRecent(fsPath);
+		},
+	);
+
+	const clearRecents = vscode.commands.registerCommand('yewindex.clearRecents', async () => {
+		await recentManager.clearRecents();
+	});
+
+
+	// Workspace Preview
+	let didWarnPreviewDisabled = false;
+	function warnIfPreviewDisabled(): void {
+		if (didWarnPreviewDisabled) {
+			return;
 		}
-		| undefined;
-	const DOUBLE_CLICK_MS = 450;
+		const enabled =
+			vscode.workspace.getConfiguration('workbench.editor').get<boolean>('enablePreview', true) ??
+			true;
+		if (enabled) {
+			return;
+		}
+		didWarnPreviewDisabled = true;
+		output.appendLine(
+			'[workspace-preview] workbench.editor.enablePreview is disabled; VS Code will not reuse/auto-close preview tabs even when we open with preview: true.',
+		);
+		output.appendLine(
+			"[workspace-preview] Tip: Enable it in Settings (Workbench > Editor: Enable Preview) to get 'preview tab' behavior.",
+		);
+	}
 
 	const previewWorkspace = vscode.commands.registerCommand(
 		'yewindex.previewWorkspace',
@@ -153,31 +399,57 @@ export function activate(context: vscode.ExtensionContext) {
 				return;
 			}
 
-			const now = Date.now();
-			if (
-				lastWorkspacePreviewClick &&
-				lastWorkspacePreviewClick.file === workspaceFilePath &&
-				now - lastWorkspacePreviewClick.at <= DOUBLE_CLICK_MS
-			) {
-				lastWorkspacePreviewClick = undefined;
-				await vscode.commands.executeCommand('yewindex.openWorkspace', workspaceFilePath);
-				return;
-			}
-			lastWorkspacePreviewClick = { file: workspaceFilePath, at: now };
+			warnIfPreviewDisabled();
 
 			const previewUri = toWorkspacePreviewUri(workspaceFilePath);
 			const doc = await vscode.workspace.openTextDocument(previewUri);
-			await vscode.window.showTextDocument(doc, {
+			const mdDoc = await vscode.languages.setTextDocumentLanguage(doc, 'markdown');
+
+			const openIn = getWorkspacePreviewOpenIn();
+			const viewColumn =
+				openIn === 'beside' ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active;
+
+			await vscode.window.showTextDocument(mdDoc, {
 				preview: true,
-				viewColumn: vscode.ViewColumn.Beside,
+				viewColumn,
 				preserveFocus: true,
 			});
 		},
 	);
 
+	const activateWorkspaceItem = vscode.commands.registerCommand(
+		'yewindex.activateWorkspaceItem',
+		async (workspaceArg: unknown) => {
+			const workspaceFilePath = extractFsPath(workspaceArg);
+			if (!workspaceFilePath) {
+				await vscode.commands.executeCommand('yewindex.openWorkspace');
+				return;
+			}
+
+			const activation = getWorkspaceItemActivation();
+			if (activation === 'open') {
+				await vscode.commands.executeCommand('yewindex.openWorkspace', workspaceFilePath);
+				return;
+			}
+
+			const key = `workspace:${normalizeFsPath(workspaceFilePath)}`;
+			const doubleClick = isDoubleClick(key);
+			if (activation === 'previewOnly') {
+				await vscode.commands.executeCommand('yewindex.previewWorkspace', workspaceFilePath);
+				return;
+			}
+
+			if (doubleClick) {
+				await vscode.commands.executeCommand('yewindex.openWorkspace', workspaceFilePath);
+				return;
+			}
+			await vscode.commands.executeCommand('yewindex.previewWorkspace', workspaceFilePath);
+		},
+	);
+
 	const refreshViews = vscode.commands.registerCommand('yewindex.refreshViews', async () => {
-		await runScan();
-		await runWorkspaceScan();
+		await repoManager.scan('manual');
+		await workspaceManager.scan('manual');
 	});
 
 	const addRepoToWorkspace = vscode.commands.registerCommand(
@@ -187,12 +459,13 @@ export function activate(context: vscode.ExtensionContext) {
 			if (!repoPath) {
 				const repos = repoTree.getRepos();
 				if (repos.length === 0) {
+					const scanReposLabel = vscode.l10n.t('Scan Repositories');
 					const action = await vscode.window.showInformationMessage(
-						'No repositories loaded. Run "YewIndex: Scan Repositories" first.',
-						'Scan Repositories',
+						vscode.l10n.t('No repositories loaded. Run "YewIndex: Scan Repositories" first.'),
+						scanReposLabel,
 					);
-					if (action === 'Scan Repositories') {
-						await vscode.commands.executeCommand('yewindex.scanRepositories');
+					if (action === scanReposLabel) {
+						await repoManager.scan('manual');
 					}
 					return;
 				}
@@ -204,7 +477,7 @@ export function activate(context: vscode.ExtensionContext) {
 						repoRoot: r.repoRoot,
 					})),
 					{
-						placeHolder: 'Add repo to current workspace...',
+						placeHolder: vscode.l10n.t('Add repo to current workspace...'),
 						matchOnDescription: true,
 					},
 				);
@@ -216,11 +489,12 @@ export function activate(context: vscode.ExtensionContext) {
 			}
 
 			if (!vscode.workspace.workspaceFile) {
+				const openWsLabel = vscode.l10n.t('Open Workspace...');
 				const action = await vscode.window.showInformationMessage(
-					'Current window is not a workspace. Open a workspace first to add folders.',
-					'Open Workspace...',
+					vscode.l10n.t('Current window is not a workspace. Open a workspace first to add folders.'),
+					openWsLabel,
 				);
-				if (action === 'Open Workspace...') {
+				if (action === openWsLabel) {
 					await vscode.commands.executeCommand('yewindex.openWorkspace');
 				}
 				return;
@@ -230,7 +504,7 @@ export function activate(context: vscode.ExtensionContext) {
 			const repoNorm = normalizeFsPath(repoPath);
 			const already = existing.some((f) => normalizeFsPath(f.uri.fsPath) === repoNorm);
 			if (already) {
-				void vscode.window.showInformationMessage('Repository is already in the workspace.');
+				void vscode.window.showInformationMessage(vscode.l10n.t('Repository is already in the workspace.'));
 				return;
 			}
 
@@ -240,7 +514,7 @@ export function activate(context: vscode.ExtensionContext) {
 				name: path.basename(repoPath) || undefined,
 			});
 			if (!ok) {
-				void vscode.window.showWarningMessage('Failed to add repository to workspace.');
+				void vscode.window.showWarningMessage(vscode.l10n.t('Failed to add repository to workspace.'));
 			}
 		},
 	);
@@ -261,124 +535,116 @@ export function activate(context: vscode.ExtensionContext) {
 		},
 	);
 
-	async function runScan() {
-		const config = getRepoScanConfig();
-		if (config.roots.length === 0) {
-			repoTree.setState({ roots: [], repos: [] });
-			repoTreeView.message = 'Configure yewindex.repo.roots to start scanning.';
-			repoTree.refresh();
+	const openInTerminal = vscode.commands.registerCommand(
+		'yewindex.openInTerminal',
+		async (arg: unknown) => {
+			const fsPath = extractFsPath(arg);
+			if (!fsPath) {
+				return;
+			}
+			const cwd = await toTerminalCwd(fsPath);
+			const terminal = vscode.window.createTerminal({
+				name: `YewIndex: ${path.basename(cwd) || cwd}`,
+				cwd,
+			});
+			terminal.show();
+		},
+	);
+
+	const copyPath = vscode.commands.registerCommand('yewindex.copyPath', async (arg: unknown) => {
+		const fsPath = extractFsPath(arg);
+		if (!fsPath) {
 			return;
 		}
+		await vscode.env.clipboard.writeText(fsPath);
+		void vscode.window.setStatusBarMessage(vscode.l10n.t('YewIndex: Copied path to clipboard'), 1500);
+	});
 
-		repoTreeView.message = 'Scanning repositories...';
-		const startedAt = Date.now();
-
-		const repos = await vscode.window.withProgress(
-			{
-				location: vscode.ProgressLocation.Window,
-				title: 'YewIndex',
-				cancellable: true,
-			},
-			async (progress, token) => {
-				progress.report({ message: 'Scanning...' });
-				return await scanRepositories(config, output, token, progress);
-			},
-		);
-
-		repoTree.setState({ roots: config.roots, repos });
-		repoTreeView.message = repos.length === 0 ? 'No repositories found.' : undefined;
-		repoTree.refresh();
-
-		output.appendLine(
-			`[repo] scan finished: ${repos.length} repos, ${Date.now() - startedAt}ms`,
-		);
-	}
-
-	async function runWorkspaceScan() {
-		const config = getWorkspaceScanConfig();
-		if (config.roots.length === 0) {
-			workspaceTree.setState({ roots: [], workspaces: [] });
-			workspaceTreeView.message =
-				'Configure yewindex.workspace.roots to start scanning workspaces.';
-			workspaceTree.refresh();
-			return;
-		}
-
-		workspaceTreeView.message = 'Scanning workspaces...';
-		const startedAt = Date.now();
-
-		const workspaces = await vscode.window.withProgress(
-			{
-				location: vscode.ProgressLocation.Window,
-				title: 'YewIndex',
-				cancellable: true,
-			},
-			async (progress, token) => {
-				progress.report({ message: 'Scanning workspaces...' });
-				return await scanWorkspaces(config, output, token, progress);
-			},
-		);
-
-		workspaceTree.setState({ roots: config.roots, workspaces });
-		workspaceTreeView.message =
-			workspaces.length === 0 ? 'No workspaces found.' : undefined;
-		workspaceTree.refresh();
-
-		output.appendLine(
-			`[workspace] scan finished: ${workspaces.length} workspaces, ${
-				Date.now() - startedAt
-			}ms`,
-		);
-	}
-
+	// Repo Scanning Commands
 	const scanCommand = vscode.commands.registerCommand(
 		'yewindex.scanRepositories',
-		runScan,
+		async () => await repoManager.scan('manual'),
 	);
 	const refreshCommand = vscode.commands.registerCommand(
 		'yewindex.refreshRepositories',
-		runScan,
+		async () => await repoManager.scan('manual'),
+	);
+	const cancelRefreshCommand = vscode.commands.registerCommand(
+		'yewindex.cancelRefreshRepositories',
+		() => {
+			repoManager.cancelScan();
+		},
 	);
 
+	// Workspace Scanning Commands
 	const scanWorkspacesCommand = vscode.commands.registerCommand(
 		'yewindex.scanWorkspaces',
-		runWorkspaceScan,
+		async () => await workspaceManager.scan('manual'),
 	);
 	const refreshWorkspacesCommand = vscode.commands.registerCommand(
 		'yewindex.refreshWorkspaces',
-		runWorkspaceScan,
+		async () => await workspaceManager.scan('manual'),
+	);
+	const cancelRefreshWorkspacesCommand = vscode.commands.registerCommand(
+		'yewindex.cancelRefreshWorkspaces',
+		() => {
+			workspaceManager.cancelScan();
+		},
 	);
 
 	context.subscriptions.push(
 		openRepository,
+		activateRepositoryItem,
 		openWorkspace,
 		previewWorkspace,
+		activateWorkspaceItem,
+		openRecent,
+		openInNewWindow,
+		openInCurrentWindow,
+		removeRecent,
+		clearRecents,
 		refreshViews,
 		addRepoToWorkspace,
 		focusRepositoriesView,
 		focusWorkspacesView,
+		openInTerminal,
+		copyPath,
 		scanCommand,
 		refreshCommand,
+		cancelRefreshCommand,
 		scanWorkspacesCommand,
 		refreshWorkspacesCommand,
+		cancelRefreshWorkspacesCommand,
 	);
 
-	// Light auto-load: build initial view state without scanning.
-	const initialConfig = getRepoScanConfig();
-	if (initialConfig.roots.length === 0) {
-		repoTreeView.message = 'Configure yewindex.repo.roots to start scanning.';
-	} else {
-		// Auto-scan when the view activates, so the tree is useful immediately.
-		void runScan();
-	}
 
-	const initialWorkspaceConfig = getWorkspaceScanConfig();
-	if (initialWorkspaceConfig.roots.length === 0) {
-		workspaceTreeView.message =
-			'Configure yewindex.workspace.roots to start scanning workspaces.';
-	} else {
-		void runWorkspaceScan();
-	}
+	// --- 7. Initial Load ---
+
+	// Load recent entries
+	const entries = recentManager.loadRecents();
+	recentTree.setEntries(entries);
+	recentTreeView.message = entries.length === 0 ? vscode.l10n.t('No recent entries yet.') : undefined;
+	recentTree.refresh();
+
+	// Record active window
+	void (async () => {
+		try {
+			if (vscode.workspace.workspaceFile) {
+				await recentManager.recordRecent('workspace', vscode.workspace.workspaceFile.fsPath);
+				return;
+			}
+			const first = vscode.workspace.workspaceFolders?.[0];
+			if (first) {
+				await recentManager.recordRecent('repo', first.uri.fsPath);
+			}
+		} catch (e) {
+			output.appendLine(`[recent] failed to record active window: ${String(e)}`);
+		}
+	})();
+
+	// Auto-scans
+	void repoManager.scan('auto');
+	void workspaceManager.scan('auto');
 }
 
 export function deactivate() {}

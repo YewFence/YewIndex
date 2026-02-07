@@ -6,6 +6,10 @@ export type WorkspaceScanConfig = {
 	excludeDirNamesLower: Set<string>;
 };
 
+export type WorkspacePreviewOpenIn = 'active' | 'beside';
+
+export type WorkspaceItemActivation = 'preview' | 'open' | 'previewOnly';
+
 const DEFAULT_EXCLUDES = [
 	'.git',
 	'node_modules',
@@ -42,4 +46,25 @@ export function getWorkspaceScanConfig(): WorkspaceScanConfig {
 	);
 
 	return { roots, excludeDirNamesLower };
+}
+
+export function getWorkspacePreviewOpenIn(): WorkspacePreviewOpenIn {
+	const cfg = vscode.workspace.getConfiguration('yewindex');
+	const raw = cfg.get<unknown>('workspace.preview.openIn');
+	if (raw === 'beside') {
+		return 'beside';
+	}
+	return 'active';
+}
+
+export function getWorkspaceItemActivation(): WorkspaceItemActivation {
+	const cfg = vscode.workspace.getConfiguration('yewindex');
+	const raw = cfg.get<unknown>('workspace.itemActivation');
+	if (raw === 'open') {
+		return 'open';
+	}
+	if (raw === 'previewOnly') {
+		return 'previewOnly';
+	}
+	return 'preview';
 }

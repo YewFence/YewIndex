@@ -55,7 +55,7 @@ function labelForRoot(root: string): string {
 	return resolved;
 }
 
-function getOrCreateFolder(parent: RepoTreeItem, segment: string): RepoTreeItem {
+function getOrCreateFolder(parent: RepoTreeItem, segment: string, folderPath: string): RepoTreeItem {
 	const existing = parent.children.find((c) => c.kind === 'folder' && c.textLabel === segment);
 	if (existing) {
 		return existing;
@@ -64,6 +64,7 @@ function getOrCreateFolder(parent: RepoTreeItem, segment: string): RepoTreeItem 
 		kind: 'folder',
 		label: segment,
 		collapsibleState: vscode.TreeItemCollapsibleState.Collapsed,
+		fsPath: folderPath,
 		contextValue: 'yewindex.folder',
 		children: [],
 	});
@@ -93,13 +94,7 @@ export class RepoTreeDataProvider implements vscode.TreeDataProvider<RepoTreeIte
 	public readonly onDidChangeTreeData = this.onDidChangeTreeDataEmitter.event;
 
 	private state: RepoTreeState = { roots: [], repos: [] };
-	private rootItems: RepoTreeItem[] = [
-		new RepoTreeItem({
-			kind: 'message',
-			label: 'Configure yewindex.repo.roots to start scanning.',
-			collapsibleState: vscode.TreeItemCollapsibleState.None,
-		}),
-	];
+	private rootItems: RepoTreeItem[] = [];
 
 	public setState(next: RepoTreeState): void {
 		this.state = next;
@@ -126,24 +121,13 @@ export class RepoTreeDataProvider implements vscode.TreeDataProvider<RepoTreeIte
 	}
 
 	private buildItems(state: RepoTreeState): RepoTreeItem[] {
+		// 返回空数组让 viewsWelcome 显示
 		if (state.roots.length === 0) {
-			return [
-				new RepoTreeItem({
-					kind: 'message',
-					label: 'Configure yewindex.repo.roots to start scanning.',
-					collapsibleState: vscode.TreeItemCollapsibleState.None,
-				}),
-			];
+			return [];
 		}
 
 		if (state.repos.length === 0) {
-			return [
-				new RepoTreeItem({
-					kind: 'message',
-					label: 'No repositories found. Run "YewIndex: Scan Repositories".',
-					collapsibleState: vscode.TreeItemCollapsibleState.None,
-				}),
-			];
+			return [];
 		}
 
 		const rootMap = new Map<string, RepoTreeItem>();
@@ -173,7 +157,9 @@ export class RepoTreeDataProvider implements vscode.TreeDataProvider<RepoTreeIte
 			let parent = rootItem;
 			if (segments.length > 1) {
 				for (const seg of segments.slice(0, -1)) {
-					parent = getOrCreateFolder(parent, seg);
+					const parentPath = parent.fsPath ?? repo.scanRoot;
+					const folderPath = path.join(parentPath, seg);
+					parent = getOrCreateFolder(parent, seg, folderPath);
 				}
 			}
 
@@ -187,8 +173,8 @@ export class RepoTreeDataProvider implements vscode.TreeDataProvider<RepoTreeIte
 				fsPath: repo.repoRoot,
 				resourceUri: vscode.Uri.file(repo.repoRoot),
 				command: {
-					command: 'yewindex.openRepository',
-					title: 'Open Repository',
+					command: 'yewindex.activateRepositoryItem',
+					title: vscode.l10n.t('Activate Repository'),
 					arguments: [repo.repoRoot],
 				},
 				contextValue: 'yewindex.repo',

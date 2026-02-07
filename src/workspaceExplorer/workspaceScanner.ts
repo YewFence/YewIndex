@@ -59,7 +59,7 @@ export async function scanWorkspaces(
 
 		steps += 1;
 		if (steps % 50 === 0) {
-			progress.report({ message: `Scanning... (${workspacesByFile.size} workspaces)` });
+			progress.report({ message: vscode.l10n.t('Scanning... ({0} workspaces)', workspacesByFile.size) });
 			await new Promise((r) => setTimeout(r, 0));
 		}
 
