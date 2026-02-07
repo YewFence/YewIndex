@@ -52,5 +52,6 @@
   "config.refresh.mode.manual": "Never scan automatically. Only load cached results on startup.",
   "config.refresh.mode.interval": "Scan on open, then refresh at a fixed interval (see `#yewindex.refresh.intervalMinutes#`).",
   "config.refresh.mode.onFocus": "Scan every time the VS Code window regains focus.",
-  "config.refresh.intervalMinutes.description": "Refresh interval in minutes when `#yewindex.refresh.mode#` is set to `interval`."
+  "config.refresh.intervalMinutes.description": "Refresh interval in minutes when `#yewindex.refresh.mode#` is set to `interval`.",
+  "config.view.rememberExpandState.description": "Remember the expand/collapse state of tree items across sessions."
 }

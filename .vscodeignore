@@ -32,6 +32,7 @@ out/test/**
 **/*.test.js
 vsc-extension-quickstart.md
 .gitignore
+tmp*
 
 # ========================================
 # 开发文档

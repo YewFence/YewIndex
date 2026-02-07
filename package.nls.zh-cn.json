@@ -52,5 +52,6 @@
   "config.refresh.mode.manual": "永不自动扫描，启动时只加载缓存结果。",
   "config.refresh.mode.interval": "打开时扫描一次，之后按固定间隔刷新（见 `#yewindex.refresh.intervalMinutes#`）。",
   "config.refresh.mode.onFocus": "每次 VS Code 窗口获得焦点时自动刷新。",
-  "config.refresh.intervalMinutes.description": "当 `#yewindex.refresh.mode#` 设为 `interval` 时的刷新间隔（分钟）。"
+  "config.refresh.intervalMinutes.description": "当 `#yewindex.refresh.mode#` 设为 `interval` 时的刷新间隔（分钟）。",
+  "config.view.rememberExpandState.description": "跨会话记住树节点的展开/折叠状态。"
 }

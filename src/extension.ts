@@ -16,6 +16,7 @@ import { OpenStrategyManager } from './common/openStrategy';
 import { ActivationHandler } from './common/activationHandler';
 import { CommandRegistry } from './commands/commandRegistry';
 import { RefreshScheduler } from './common/refreshScheduler';
+import { ExpandStateManager } from './common/expandStateManager';
 
 export async function activate(context: vscode.ExtensionContext) {
 	const output = vscode.window.createOutputChannel('YewIndex');
@@ -29,11 +30,25 @@ export async function activate(context: vscode.ExtensionContext) {
 	});
 	context.subscriptions.push(repoTreeView);
 
+	const repoExpandState = new ExpandStateManager(context, repoTreeView, 'yewindex.expandState.repos.v1');
+	context.subscriptions.push(repoExpandState);
+	repoTree.setExpandStateHooks(
+		(fsPath, def) => repoExpandState.resolveCollapsibleState(fsPath, def),
+		(validPaths) => repoExpandState.prune(validPaths),
+	);
+
 	const workspaceTree = new WorkspaceTreeDataProvider();
 	const workspaceTreeView = vscode.window.createTreeView('yewindex.workspaceExplorer', {
 		treeDataProvider: workspaceTree,
 	});
 	context.subscriptions.push(workspaceTreeView);
+
+	const wsExpandState = new ExpandStateManager(context, workspaceTreeView, 'yewindex.expandState.workspaces.v1');
+	context.subscriptions.push(wsExpandState);
+	workspaceTree.setExpandStateHooks(
+		(fsPath, def) => wsExpandState.resolveCollapsibleState(fsPath, def),
+		(validPaths) => wsExpandState.prune(validPaths),
+	);
 
 	const recentTree = new RecentTreeDataProvider();
 	const recentTreeView = vscode.window.createTreeView('yewindex.recentExplorer', {

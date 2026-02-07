@@ -57,7 +57,12 @@ function labelForRoot(root: string): string {
 	return resolved;
 }
 
-function getOrCreateFolder(parent: RepoTreeItem, segment: string, folderPath: string): RepoTreeItem {
+function getOrCreateFolder(
+	parent: RepoTreeItem,
+	segment: string,
+	folderPath: string,
+	collapsibleState = vscode.TreeItemCollapsibleState.Collapsed,
+): RepoTreeItem {
 	const existing = parent.children.find((c) => c.kind === 'folder' && c.textLabel === segment);
 	if (existing) {
 		return existing;
@@ -65,7 +70,7 @@ function getOrCreateFolder(parent: RepoTreeItem, segment: string, folderPath: st
 	const folder = new RepoTreeItem({
 		kind: 'folder',
 		label: segment,
-		collapsibleState: vscode.TreeItemCollapsibleState.Collapsed,
+		collapsibleState,
 		fsPath: folderPath,
 		contextValue: 'yewindex.folder',
 		children: [],
@@ -91,12 +96,33 @@ function sortChildren(items: RepoTreeItem[]): void {
 	}
 }
 
+function collectCollapsiblePaths(items: RepoTreeItem[], out: Set<string>): void {
+	for (const item of items) {
+		if ((item.kind === 'root' || item.kind === 'folder') && item.fsPath) {
+			out.add(item.fsPath);
+		}
+		if (item.children.length > 0) {
+			collectCollapsiblePaths(item.children, out);
+		}
+	}
+}
+
 export class RepoTreeDataProvider implements vscode.TreeDataProvider<RepoTreeItem> {
 	private readonly onDidChangeTreeDataEmitter = new vscode.EventEmitter<RepoTreeItem | undefined>();
 	public readonly onDidChangeTreeData = this.onDidChangeTreeDataEmitter.event;
 
 	private state: RepoTreeState = { roots: [], repos: [] };
 	private rootItems: RepoTreeItem[] = [];
+	private resolveState?: (fsPath: string, defaultState: vscode.TreeItemCollapsibleState) => vscode.TreeItemCollapsibleState;
+	private pruneState?: (validPaths: Set<string>) => void;
+
+	public setExpandStateHooks(
+		resolver: (fsPath: string, defaultState: vscode.TreeItemCollapsibleState) => vscode.TreeItemCollapsibleState,
+		pruner: (validPaths: Set<string>) => void,
+	): void {
+		this.resolveState = resolver;
+		this.pruneState = pruner;
+	}
 
 	public setState(next: RepoTreeState): void {
 		this.state = next;
@@ -139,7 +165,7 @@ export class RepoTreeDataProvider implements vscode.TreeDataProvider<RepoTreeIte
 				label: labelForRoot(root),
 				description: root,
 				tooltip: root,
-				collapsibleState: vscode.TreeItemCollapsibleState.Expanded,
+				collapsibleState: this.resolveState?.(root, vscode.TreeItemCollapsibleState.Expanded) ?? vscode.TreeItemCollapsibleState.Expanded,
 				fsPath: root,
 				children: [],
 				contextValue: 'yewindex.root',
@@ -161,7 +187,9 @@ export class RepoTreeDataProvider implements vscode.TreeDataProvider<RepoTreeIte
 				for (const seg of segments.slice(0, -1)) {
 					const parentPath = parent.fsPath ?? repo.scanRoot;
 					const folderPath = path.join(parentPath, seg);
-					parent = getOrCreateFolder(parent, seg, folderPath);
+					const folderState = this.resolveState?.(folderPath, vscode.TreeItemCollapsibleState.Collapsed)
+						?? vscode.TreeItemCollapsibleState.Collapsed;
+					parent = getOrCreateFolder(parent, seg, folderPath, folderState);
 				}
 			}
 
@@ -186,6 +214,13 @@ export class RepoTreeDataProvider implements vscode.TreeDataProvider<RepoTreeIte
 
 		const rootItems = Array.from(rootMap.values());
 		sortChildren(rootItems);
+
+		if (this.pruneState) {
+			const validPaths = new Set<string>();
+			collectCollapsiblePaths(rootItems, validPaths);
+			this.pruneState(validPaths);
+		}
+
 		return rootItems;
 	}
 }
